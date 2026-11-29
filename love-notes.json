@@ -1,0 +1,19 @@
+{
+  "messages": [
+    "Hi love ❤️",
+    "Thinking of you 🌸",
+    "You're my favourite person 💕"
+  ],
+  "morning": [
+    "Good morning, beautiful ☀️"
+  ],
+  "night": [
+    "Sleep well, I love you 🌙"
+  ],
+  "special": {
+    "02-14": "Happy Valentine's Day ❤️",
+    "12-25": "Merry Christmas, love 🎄"
+  },
+  "hearts": true,
+  "color": "#E91E63"
+}

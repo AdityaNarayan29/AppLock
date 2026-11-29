@@ -5,9 +5,32 @@ Every change follows the same 3 steps:
 2. GitHub Actions builds the app automatically (repo → **Actions** tab, wait ~5–10 min).
 3. Open the finished run → **Artifacts** → download the APK → install it over the old one.
 
-> Keep the same repo/fork every time so updates install over the old app without losing settings.
+> ⚠️ **Signing:** GitHub creates a new signing key on every build, so a newly built APK may refuse to install over the old one ("App not installed"). Then uninstall the old one first (she'll need to set her PIN again), or set up a fixed signing key once — ask Claude to help with that.
+> Love-note changes (section 0) never need a rebuild, so this only matters for code changes.
 
 ---
+
+## 0. Love notes on the lock screen (change anytime, no rebuild)
+The PIN lock screen shows a message from **`love-notes.json`** (repo root) with floating hearts behind it.
+
+**One-time setup:** open `love-notes.json` on GitHub → **Raw** → copy the link, then paste it into
+`app/src/main/res/values/strings.xml`:
+```xml
+<string name="love_notes_url" translatable="false">https://raw.githubusercontent.com/YOUR_NAME/AppLock/master/love-notes.json</string>
+```
+Rebuild and install once. After that, **just edit `love-notes.json` on GitHub** — her phone picks up the new notes within ~30 min (next time a locked app opens).
+
+| Field | What it does |
+|---|---|
+| `messages` | Random message shown during the day |
+| `morning` | Shown 5 AM–noon (optional) |
+| `night` | Shown 9 PM–5 AM (optional) |
+| `special` | Date `"MM-dd"` → message for that day only (birthday, anniversary…) |
+| `hearts` | `true` / `false` — floating hearts animation |
+| `color` | Colour of the message and hearts, e.g. `"#E91E63"` (pink), `"#9C27B0"` (purple) |
+
+Keep the commas and quotes exactly as in the example — a broken file is ignored and the last good notes stay.
+The app only *downloads* this file; it never sends anything from the phone.
 
 ## 1. App name
 File: `app/src/main/res/values/strings.xml` (line 2)
@@ -21,9 +44,9 @@ Same file, `app/src/main/res/values/strings.xml`:
 
 | Line | Default text | What it is |
 |---|---|---|
-| 65 | `Unlock %1$s` | Title on the lock screen (`%1$s` = app name, e.g. "Unlock WhatsApp"). Keep `%1$s` if you want the app name shown. |
-| 68 | `Enter password to continue` | Text under the PIN boxes |
-| 290 | `Draw pattern to continue` | Text when pattern lock is used |
+| 69 | `Unlock %1$s` | Title on the lock screen (`%1$s` = app name, e.g. "Unlock WhatsApp"). Keep `%1$s` if you want the app name shown. |
+| 72 | `Enter password to continue` | Text under the PIN boxes |
+| 294 | `Draw pattern to continue` | Text when pattern lock is used |
 
 Example: `<string name="enter_password_to_continue">Hi love ❤️ enter your PIN</string>`
 

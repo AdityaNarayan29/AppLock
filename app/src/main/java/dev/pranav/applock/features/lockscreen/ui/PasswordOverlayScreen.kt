@@ -50,6 +50,8 @@ import dev.pranav.applock.core.ui.shapes
 import dev.pranav.applock.core.utils.appLockRepository
 import dev.pranav.applock.core.utils.vibrate
 import dev.pranav.applock.data.repository.AppLockRepository
+import dev.pranav.applock.features.lockscreen.love.FloatingHearts
+import dev.pranav.applock.features.lockscreen.love.rememberLoveConfig
 import dev.pranav.applock.data.repository.PreferencesRepository
 import dev.pranav.applock.services.AppLockManager
 import dev.pranav.applock.ui.icons.Backspace
@@ -378,6 +380,12 @@ fun PinPasswordOverlayScreen(
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val loveConfig = rememberLoveConfig()
+            val loveMessage = remember(loveConfig) { loveConfig.pickMessage() }
+            if (loveConfig.hearts) {
+                FloatingHearts(color = loveConfig.color, modifier = Modifier.fillMaxSize())
+            }
+
             if (showCloseButton) {
                 IconButton(
                     onClick = onClose,
@@ -419,6 +427,14 @@ fun PinPasswordOverlayScreen(
                             else
                                 stringResource(R.string.enter_password_to_continue),
                             style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = loveMessage,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = loveConfig.color,
                             textAlign = TextAlign.Center
                         )
 
@@ -493,6 +509,14 @@ fun PinPasswordOverlayScreen(
                         else
                             MaterialTheme.typography.headlineMediumEmphasized,
                         textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = loveMessage,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = loveConfig.color,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp)
                     )
 
 //                    if (!fromMainActivity && !triggeringPackageName.isNullOrEmpty()) {
