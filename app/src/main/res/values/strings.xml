@@ -3,7 +3,7 @@
     <!-- Address of your love-notes.json. On GitHub: open the file -> "Raw" -> copy the link.
          Example: https://raw.githubusercontent.com/YOUR_NAME/AppLock/master/love-notes.json
          Leave empty to use only the built-in messages. -->
-    <string name="love_notes_url" translatable="false"></string>
+    <string name="love_notes_url" translatable="false">https://raw.githubusercontent.com/AdityaNarayan29/AppLock/master/love-notes.json</string>
 
     <string name="device_admin_description">Prevents unauthorized people from uninstalling the app.</string>
     <string name="accessibility_service_description">Allows App Lock to detect when protected apps are opened and show password verification.</string>
