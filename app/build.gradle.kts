@@ -11,7 +11,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.pranav.applock"
+        applicationId = "dev.pranav.applock.love"
         minSdk = 26
         targetSdk = 37
         versionCode = 251
