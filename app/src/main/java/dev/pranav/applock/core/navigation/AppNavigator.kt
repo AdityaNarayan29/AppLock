@@ -115,14 +115,21 @@ fun AppNavHost(navController: NavHostController, startDestination: String) {
                 }
 
                 else -> {
-                    PinPasswordOverlayScreen(
+                    dev.pranav.applock.features.lockscreen.love.MidnightRoseLockScreen(
+                        appName = null,
+                        packageName = null,
                         showBiometricButton = application.appLockRepository.isBiometricAuthEnabled(),
-                        fromMainActivity = true,
+                        autoUnlock = application.appLockRepository.isAutoUnlockEnabled(),
+                        autoBiometric = true,
+                        showClose = false,
+                        onClose = {},
                         onBiometricAuth = {
                             handleBiometricAuthentication(context, navController)
                         },
-                        onAuthSuccess = {
-                            handleAuthenticationSuccess(navController)
+                        onPinAttempt = { pin ->
+                            val ok = application.appLockRepository.validatePassword(pin)
+                            if (ok) handleAuthenticationSuccess(navController)
+                            ok
                         }
                     )
                 }

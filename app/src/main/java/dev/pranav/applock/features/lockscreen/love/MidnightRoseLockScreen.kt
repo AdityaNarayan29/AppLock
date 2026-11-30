@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,9 +53,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import dev.pranav.applock.ui.icons.Backspace
 import dev.pranav.applock.ui.icons.Fingerprint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val Night = Color(0xFF120E16)
+private var lastAutoBiometric = 0L
 private val Muted = Color(0xFFA898A2)
 private val Soft = Color(0xFFCFC3CA)
 
@@ -71,7 +74,20 @@ fun MidnightRoseLockScreen(
     onBiometricAuth: () -> Unit,
     onPinAttempt: (String) -> Boolean,
     onClose: () -> Unit,
+    showClose: Boolean = true,
+    autoBiometric: Boolean = false,
 ) {
+    // Fingerprint first: open the prompt right away (at most once every few seconds,
+    // so cancelling it to use the PIN doesn't immediately reopen it)
+    LaunchedEffect(Unit) {
+        val now = System.currentTimeMillis()
+        if (autoBiometric && showBiometricButton && now - lastAutoBiometric > 5000) {
+            lastAutoBiometric = now
+            delay(250)
+            onBiometricAuth()
+        }
+    }
+
     val config = rememberLoveConfig()
     val accent = config.color
     val message = remember(config) { config.pickMessage() }
@@ -126,13 +142,15 @@ fun MidnightRoseLockScreen(
             FloatingHearts(color = accent, modifier = Modifier.fillMaxSize(), count = 10)
         }
 
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier
-                .systemBarsPadding()
-                .padding(8.dp)
-        ) {
-            Icon(Icons.Default.Close, contentDescription = "Close", tint = Soft)
+        if (showClose) {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .systemBarsPadding()
+                    .padding(8.dp)
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Close", tint = Soft)
+            }
         }
 
         Column(
@@ -143,7 +161,7 @@ fun MidnightRoseLockScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // "Continue to <app>" chip
-            Row(
+            if (!appName.isNullOrBlank()) Row(
                 Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.06f))
@@ -162,7 +180,7 @@ fun MidnightRoseLockScreen(
                     )
                 }
                 Text(
-                    text = if (appName.isNullOrBlank()) "Unlock to continue" else "Continue to $appName",
+                    text = "Continue to $appName",
                     color = Soft,
                     fontSize = 14.sp
                 )

@@ -175,18 +175,14 @@ class LockScreenOverlayManager(private val context: Context):
                                 }
 
                                 else -> {
-                                    PinPasswordOverlayScreen(
+                                    dev.pranav.applock.features.lockscreen.love.MidnightRoseLockScreen(
+                                        appName = appName,
+                                        packageName = lockedPackageName,
                                         showBiometricButton = appLockRepository.isBiometricAuthEnabled(),
-                                        fromMainActivity = false,
-                                        showCloseButton = true,
+                                        autoUnlock = appLockRepository.isAutoUnlockEnabled(),
+                                        autoBiometric = true,
                                         onClose = {
                                             onExit()
-                                            removeOverlay()
-                                        },
-                                        lockedAppName = appName,
-                                        triggeringPackageName = triggeringPackageName,
-                                        onAuthSuccess = {
-                                            onUnlock()
                                             removeOverlay()
                                         },
                                         onBiometricAuth = {
