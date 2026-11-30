@@ -75,7 +75,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isLoading.value = true
             try {
                 val apps = withContext(Dispatchers.IO) {
-                    appSearchManager.loadApps(true)
+                    // Only apps from the app drawer (hidden system parts are left out)
+                    appSearchManager.loadApps(appLockRepository.shouldShowSystemApps())
                 }
                 _allApps.value = apps
             } catch (e: Exception) {
