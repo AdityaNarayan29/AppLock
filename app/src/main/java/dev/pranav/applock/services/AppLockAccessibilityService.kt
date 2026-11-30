@@ -275,6 +275,11 @@ class AppLockAccessibilityService : AccessibilityService() {
                 "Switched from unlocked app $unlockedApp to $currentForegroundPackage."
             )
             AppLockManager.setRecentlyLeftApp(unlockedApp)
+            // Start the unlock grace period from when the app was left, not when it was
+            // unlocked, so long use (e.g. a video) doesn't use up the grace period.
+            if (AppLockManager.appUnlockTimes.containsKey(unlockedApp)) {
+                AppLockManager.appUnlockTimes[unlockedApp] = System.currentTimeMillis()
+            }
             AppLockManager.clearTemporarilyUnlockedApp()
         }
 
