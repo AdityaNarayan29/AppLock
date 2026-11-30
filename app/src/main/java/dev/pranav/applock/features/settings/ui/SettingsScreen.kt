@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -94,6 +95,8 @@ fun SettingsScreen(
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showDeviceAdminDialog by remember { mutableStateOf(false) }
     var showAccessibilityDialog by remember { mutableStateOf(false) }
+
+    dev.pranav.applock.features.update.UpdateChecker()
 
     val biometricManager = remember { BiometricManager.from(context) }
     val isBiometricAvailable = remember {
@@ -239,10 +242,6 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                 )
-            }
-
-            item {
-                DonateButton()
             }
 
             item {
@@ -1020,15 +1019,9 @@ fun LinksSection() {
         Column {
             SettingsCard(index = 0, listSize = 3) {
                 LinkItem(
-                    title = "Discord Community",
-                    icon = Discord,
-                    onClick = {
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            "https://discord.gg/46wCMRVAre".toUri()
-                        )
-                        context.startActivity(intent)
-                    }
+                    title = "Check for updates",
+                    icon = Icons.Outlined.Refresh,
+                    onClick = { dev.pranav.applock.features.update.UpdateManager.requestManualCheck() }
                 )
             }
 
@@ -1039,7 +1032,7 @@ fun LinksSection() {
                     onClick = {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            "https://github.com/aload0/AppLock".toUri()
+                            "https://github.com/${context.getString(R.string.update_repo)}".toUri()
                         )
                         context.startActivity(intent)
                     }
@@ -1053,7 +1046,7 @@ fun LinksSection() {
                     onClick = {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            "https://github.com/aload0/AppLock/issues".toUri()
+                            "https://github.com/${context.getString(R.string.update_repo)}/issues".toUri()
                         )
                         context.startActivity(intent)
                     }

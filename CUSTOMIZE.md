@@ -85,3 +85,14 @@ Change to something unique (e.g. `dev.pranav.applock.custom`) if you want this v
 ## Getting updates from the original developer
 On your fork's GitHub page click **Sync fork → Update branch**. Your changes stay; GitHub rebuilds the app.
 Upstream: https://github.com/aload0/AppLock
+
+---
+
+## In-app updates
+Every push to `master` (except edits to `love-notes.json` or `.md` files) makes GitHub build a signed APK and publish it under **Releases**.
+The app checks for a new release when it opens (and via **Settings → Check for updates**), shows an "Update available" dialog, downloads it and installs it over the old version. PIN and settings are kept.
+
+- **"What's new" text** in the update dialog = your commit message, so write something nice.
+- First update only: Android asks to allow **"Install unknown apps"** for App Lock. Allow it once.
+- Signing: `keystore/release.jks` is encrypted. Its password lives only in the GitHub secret **`KEYSTORE_PASSWORD`**. Keep a copy of the password somewhere safe; if it's lost, future updates can't install over the old app.
+- Which repo it updates from: `update_repo` in `app/src/main/res/values/strings.xml`.

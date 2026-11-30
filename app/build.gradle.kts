@@ -14,10 +14,26 @@ android {
         applicationId = "dev.pranav.applock.love"
         minSdk = 26
         targetSdk = 37
-        versionCode = 251
-        versionName = "2.5.1"
+        // CI sets these on every build so each release is newer than the last (see .github/workflows/android.yml)
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 251
+        versionName = System.getenv("VERSION_NAME") ?: "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Fixed signing key so every new version installs over the old one (keeps PIN and settings).
+    // keystore/release.jks is encrypted; its password comes from the KEYSTORE_PASSWORD GitHub secret.
+    // Without the secret, builds fall back to the throwaway debug key.
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (keystorePassword != null) {
+            create("release") {
+                storeFile = rootProject.file("keystore/release.jks")
+                storePassword = keystorePassword
+                keyAlias = "applock"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
@@ -31,7 +47,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
