@@ -158,6 +158,12 @@ class AppLockAccessibilityService : AccessibilityService() {
             return
         }
 
+        // Ignore background/overlay events (e.g. Samsung panels) from apps that aren't
+        // actually on screen; otherwise scrolling in an unlocked app could re-lock it.
+        if (packageName != lastForegroundPackage && !isActiveWindowPackage(packageName, event.eventType)) {
+            return
+        }
+
         try {
             processPackageLocking(packageName)
         } catch (e: Exception) {
@@ -235,6 +241,17 @@ class AppLockAccessibilityService : AccessibilityService() {
 
         // Skip known recents classes
         return true
+    }
+
+    private fun isActiveWindowPackage(packageName: String, eventType: Int): Boolean {
+        val active = try {
+            rootInActiveWindow?.packageName?.toString()
+        } catch (e: Exception) {
+            null
+        }
+        // If we can't tell, trust real window switches but not content updates
+        if (active == null) return eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        return active == packageName
     }
 
     private fun processPackageLocking(packageName: String) {
