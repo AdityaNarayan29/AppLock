@@ -192,7 +192,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_LOCK_TYPE = "lock_type"
 
         private const val DEFAULT_PROTECT_ENABLED = true
-        private const val DEFAULT_UNLOCK_DURATION = 0
+        private const val DEFAULT_UNLOCK_DURATION = 1 // minutes; 0 = lock immediately (re-locked when e.g. Gallery opened the video player)
 
         const val LOCK_TYPE_PIN = "pin"
         const val LOCK_TYPE_PATTERN = "pattern"
