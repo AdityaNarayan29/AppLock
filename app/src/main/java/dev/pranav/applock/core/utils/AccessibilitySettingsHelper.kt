@@ -9,8 +9,9 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuRemoteProcess
 
 fun Context.isAccessibilityServiceEnabled(): Boolean {
+    // Use the real class name: the application ID can differ from the code's package
     val accessibilityServiceName =
-        "$packageName/$packageName.services.AppLockAccessibilityService"
+        "$packageName/${dev.pranav.applock.services.AppLockAccessibilityService::class.java.name}"
     val enabledServices = Settings.Secure.getString(
         contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
     )
