@@ -224,16 +224,13 @@ class PasswordOverlayActivity: FragmentActivity() {
                         }
 
                         else -> {
-                            PinPasswordOverlayScreen(
-                                modifier = Modifier.padding(innerPadding),
+                            dev.pranav.applock.features.lockscreen.love.MidnightRoseLockScreen(
+                                appName = appName,
+                                packageName = lockedPackageNameFromIntent,
                                 showBiometricButton = appLockRepository.isBiometricAuthEnabled(),
-                                fromMainActivity = false,
+                                autoUnlock = appLockRepository.isAutoUnlockEnabled(),
                                 onBiometricAuth = { triggerBiometricPrompt() },
-                                onAuthSuccess = {},
-                                lockedAppName = appName,
-                                triggeringPackageName = triggeringPackageNameFromIntent,
                                 onPinAttempt = onPinAttemptCallback,
-                                showCloseButton = true,
                                 onClose = { finish() }
                             )
 

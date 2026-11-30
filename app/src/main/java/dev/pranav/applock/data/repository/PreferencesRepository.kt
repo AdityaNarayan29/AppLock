@@ -11,6 +11,8 @@ import dev.pranav.applock.core.utils.SecurityUtils
  */
 class PreferencesRepository(context: Context) {
 
+    private val appContext: Context = context.applicationContext
+
     private val appLockPrefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME_APP_LOCK, Context.MODE_PRIVATE)
 
@@ -70,8 +72,15 @@ class PreferencesRepository(context: Context) {
         settingsPrefs.edit { putBoolean(KEY_BIOMETRIC_AUTH_ENABLED, enabled) }
     }
 
+    private fun hasBiometrics(): Boolean = runCatching {
+        androidx.biometric.BiometricManager.from(appContext).canAuthenticate(
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+    }.getOrDefault(false)
+
     fun isBiometricAuthEnabled(): Boolean {
-        return settingsPrefs.getBoolean(KEY_BIOMETRIC_AUTH_ENABLED, false)
+        // Fingerprint/face unlock is on by default when the phone has one set up
+        return settingsPrefs.getBoolean(KEY_BIOMETRIC_AUTH_ENABLED, hasBiometrics())
     }
 
     fun setUseMaxBrightness(enabled: Boolean) {

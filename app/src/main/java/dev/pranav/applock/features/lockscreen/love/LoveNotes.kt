@@ -69,7 +69,7 @@ data class LoveConfig(
             night = listOf("Sleep well, I love you 🌙"),
             special = emptyMap(),
             hearts = true,
-            color = Color(0xFFE91E63),
+            color = Color(0xFFFF5C8A),
         )
 
         fun parse(json: String): LoveConfig {
@@ -84,7 +84,7 @@ data class LoveConfig(
                 s.keys().forEach { k -> special[k] = s.optString(k) }
             }
             val color = runCatching {
-                Color(android.graphics.Color.parseColor(o.optString("color", "#E91E63")))
+                Color(android.graphics.Color.parseColor(o.optString("color", "#FF5C8A")))
             }.getOrDefault(DEFAULT.color)
 
             return LoveConfig(
@@ -203,7 +203,7 @@ fun FloatingHearts(color: Color, modifier: Modifier = Modifier, count: Int = 14)
     }
 }
 
-private fun heartPath(cx: Float, cy: Float, s: Float) = Path().apply {
+internal fun heartPath(cx: Float, cy: Float, s: Float) = Path().apply {
     moveTo(cx, cy + s * 0.35f)
     cubicTo(cx - s * 0.6f, cy - s * 0.05f, cx - s * 0.3f, cy - s * 0.6f, cx, cy - s * 0.2f)
     cubicTo(cx + s * 0.3f, cy - s * 0.6f, cx + s * 0.6f, cy - s * 0.05f, cx, cy + s * 0.35f)
