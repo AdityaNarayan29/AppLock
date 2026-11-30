@@ -3,6 +3,7 @@ name: Android CI
 # Every push to master builds a signed APK and publishes it as a GitHub release.
 # The app checks the latest release and offers it as an in-app update.
 # Editing only love-notes.json or docs does NOT make a new release (those update live).
+# Empty commits are skipped too; to rebuild without changes use Actions > Android CI > Run workflow.
 on:
   push:
     branches: [master]
