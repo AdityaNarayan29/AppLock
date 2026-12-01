@@ -18,6 +18,7 @@ import dev.pranav.applock.ui.theme.AppLockTheme
 class TransparentBiometricActivity: FragmentActivity() {
     private val TAG = "TransparentBiometric"
     private var lockedPackageName: String? = null
+    private var unlocked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +48,7 @@ class TransparentBiometricActivity: FragmentActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     AppLockManager.reportBiometricAuthFinished()
+                    unlocked = true
                     AppLockManager.isLockScreenShown.set(false)
                     lockedPackageName?.let {
                         AppLockManager.temporarilyUnlockAppWithBiometrics(it)
@@ -76,6 +78,15 @@ class TransparentBiometricActivity: FragmentActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "Biometric failed to start", e)
             finish()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Fingerprint cancelled ("Use PIN"), failed or couldn't start: bring the PIN screen back
+        // instead of leaving the locked app open.
+        if (!unlocked) {
+            lockedPackageName?.let { dev.pranav.applock.services.AppLockAccessibilityService.relock(it) }
         }
     }
 

@@ -44,6 +44,31 @@ class AppLockAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "AppLockAccessibility"
+
+        @Volatile
+        private var instance: AppLockAccessibilityService? = null
+
+        /**
+         * Show the PIN lock again for [packageName], e.g. after the fingerprint prompt
+         * was cancelled ("Use PIN"). Without this the app stayed open.
+         */
+        fun relock(packageName: String) {
+            val service = instance ?: return
+            AppLockManager.reportBiometricAuthFinished()
+            AppLockManager.isLockScreenShown.set(false)
+            // Wait for the prompt to close, then lock again only if the locked app is
+            // what's on screen (not if she went to the home screen meanwhile).
+            service.mainHandler.postDelayed({
+                val onScreen = try {
+                    service.rootInActiveWindow?.packageName?.toString()
+                } catch (e: Exception) {
+                    null
+                }
+                if (onScreen == null || onScreen == packageName) {
+                    service.showLockScreenOverlay(packageName, packageName)
+                }
+            }, 300)
+        }
         private const val DEVICE_ADMIN_SETTINGS_PACKAGE = "com.android.settings"
         private const val APP_PACKAGE_PREFIX = "dev.pranav.applock"
 
@@ -68,6 +93,7 @@ class AppLockAccessibilityService : AccessibilityService() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         try {
             isServiceRunning = true
             AppLockManager.currentBiometricState = BiometricState.IDLE
@@ -587,6 +613,7 @@ class AppLockAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         try {
             super.onDestroy()
             isServiceRunning = false
