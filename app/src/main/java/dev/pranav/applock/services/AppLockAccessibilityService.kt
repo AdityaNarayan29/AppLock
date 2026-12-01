@@ -275,9 +275,18 @@ class AppLockAccessibilityService : AccessibilityService() {
         } catch (e: Exception) {
             null
         }
-        // If we can't tell, trust real window switches but not content updates
-        if (active == null) return eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        return active == packageName
+        if (active == packageName) return true
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // A real window switch: trust it right away (so the lock shows instantly), unless
+            // another normal app is clearly still in front (e.g. a floating panel over Gallery).
+            // While an app is opening, the active window can still be the home screen.
+            return active == null ||
+                    active == getSystemDefaultLauncherPackageName() ||
+                    active == applicationContext.packageName ||
+                    active in EXCLUDED_APPS
+        }
+        // Content updates only count from the app that's actually on screen
+        return false
     }
 
     private fun processPackageLocking(packageName: String) {

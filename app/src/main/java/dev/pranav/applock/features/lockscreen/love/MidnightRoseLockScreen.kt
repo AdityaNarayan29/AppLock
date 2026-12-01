@@ -83,7 +83,6 @@ fun MidnightRoseLockScreen(
         val now = System.currentTimeMillis()
         if (autoBiometric && showBiometricButton && now - lastAutoBiometric > 5000) {
             lastAutoBiometric = now
-            delay(250)
             onBiometricAuth()
         }
     }
