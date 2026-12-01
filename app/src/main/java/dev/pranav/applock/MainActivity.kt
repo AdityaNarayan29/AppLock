@@ -1,5 +1,7 @@
 package dev.pranav.applock
 
+import dev.pranav.applock.core.utils.appLockRepository
+import dev.pranav.applock.core.utils.hasUsagePermission
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -58,6 +60,28 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         // Make sure the Accessibility service isn't left on when it's not needed
         dev.pranav.applock.services.AppLockAccessibilityService.disableIfUnused()
+        ensureLockServiceRunning()
+    }
+
+    /**
+     * Usage Stats mode: (re)start the background lock service if it isn't running,
+     * e.g. after a force stop or after Android killed it. Without this nothing gets locked.
+     */
+    private fun ensureLockServiceRunning() {
+        try {
+            val repo = appLockRepository()
+            if (repo.getBackendImplementation() == dev.pranav.applock.data.repository.BackendImplementation.USAGE_STATS &&
+                hasUsagePermission() &&
+                !dev.pranav.applock.services.UsageLockService.isServiceRunning
+            ) {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    this,
+                    android.content.Intent(this, dev.pranav.applock.services.UsageLockService::class.java)
+                )
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("MainActivity", "Couldn't start lock service", e)
+        }
     }
 }
 
