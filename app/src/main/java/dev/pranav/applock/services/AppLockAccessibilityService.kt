@@ -130,6 +130,16 @@ class AppLockAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // Not using Accessibility mode (and no Anti-Uninstall)? Start the real backend and
+        // switch this service off: UPI/payment apps refuse payments while it's on.
+        if (appLockRepository.getBackendImplementation() != BackendImplementation.ACCESSIBILITY &&
+            !appLockRepository.isAntiUninstallEnabled()
+        ) {
+            Log.d(TAG, "Accessibility not needed, starting primary backend and turning off")
+            startPrimaryBackendService()
+            disableSelf()
+            return
+        }
         try {
             serviceInfo = serviceInfo.apply {
                 eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or

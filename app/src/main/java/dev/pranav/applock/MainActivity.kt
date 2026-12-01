@@ -53,6 +53,12 @@ class MainActivity : FragmentActivity() {
             navController.navigate(Screen.PasswordOverlay.route)
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Make sure the Accessibility service isn't left on when it's not needed
+        dev.pranav.applock.services.AppLockAccessibilityService.disableIfUnused()
+    }
 }
 
 
