@@ -490,7 +490,8 @@ fun AppIntroScreen(navController: NavController) {
     )
 
     val allPages =
-        basicPages + methodSelectionPage + methodSpecificPages + finalPage
+        // Method choice hidden: always Usage Stats (other methods are in Settings > Advanced)
+        basicPages + methodSpecificPages + finalPage
 
     AppIntro(
         pages = allPages,

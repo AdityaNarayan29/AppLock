@@ -96,6 +96,7 @@ fun SettingsScreen(
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showDeviceAdminDialog by remember { mutableStateOf(false) }
     var showAccessibilityDialog by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
 
     dev.pranav.applock.features.update.UpdateChecker()
 
@@ -329,6 +330,33 @@ fun SettingsScreen(
                             } else stringResource(R.string.settings_screen_unlock_duration_summary_immediate),
                             onClick = { showUnlockTimeDialog = true }
                         ),
+                    )
+                )
+            }
+
+            item {
+                // Advanced (detection method, anti-uninstall, logs): hidden unless opened
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showAdvanced = !showAdvanced }
+                        .padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                        SectionTitle(text = stringResource(R.string.settings_screen_advanced_title))
+                    }
+                    Text(
+                        if (showAdvanced) "Hide" else "Show",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+
+            if (showAdvanced) item {
+                SettingsGroup(
+                    items = listOf(
                         ToggleSettingItem(
                             icon = Icons.Default.Lock,
                             title = stringResource(R.string.settings_screen_anti_uninstall_title),
@@ -364,18 +392,7 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                        )
-                    )
-                )
-            }
-
-            item {
-                SectionTitle(text = stringResource(R.string.settings_screen_advanced_title))
-            }
-
-            item {
-                SettingsGroup(
-                    items = listOf(
+                        ),
                         ActionSettingItem(
                             icon = Icons.Outlined.Security,
                             title = stringResource(R.string.settings_Screen_export_audit),
@@ -440,7 +457,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            if (showAdvanced) item {
                 BackendSelectionCard(
                     appLockRepository = appLockRepository,
                     context = context,
