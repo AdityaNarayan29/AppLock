@@ -97,6 +97,20 @@ fun SettingsScreen(
     var showDeviceAdminDialog by remember { mutableStateOf(false) }
     var showAccessibilityDialog by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
+    var privateNotifications by remember { mutableStateOf(appLockRepository.isPrivateNotificationsEnabled()) }
+    var notificationExceptions by remember { mutableStateOf(appLockRepository.getNotificationExceptions()) }
+    var showExceptionsDialog by remember { mutableStateOf(false) }
+
+    if (showExceptionsDialog) {
+        NotificationExceptionsDialog(
+            names = notificationExceptions,
+            onChange = {
+                notificationExceptions = it
+                appLockRepository.setNotificationExceptions(it)
+            },
+            onDismiss = { showExceptionsDialog = false }
+        )
+    }
 
     dev.pranav.applock.features.update.UpdateChecker()
 
@@ -329,6 +343,44 @@ fun SettingsScreen(
                                 )
                             } else stringResource(R.string.settings_screen_unlock_duration_summary_immediate),
                             onClick = { showUnlockTimeDialog = true }
+                        ),
+                    )
+                )
+            }
+
+            item {
+                SectionTitle(text = "Notifications")
+            }
+
+            item {
+                SettingsGroup(
+                    items = listOf(
+                        ToggleSettingItem(
+                            icon = Icons.Default.Notifications,
+                            title = "Private notifications",
+                            subtitle = if (privateNotifications && !dev.pranav.applock.services.PrivateNotificationService.hasAccess(context))
+                                "Needs notification access: turn it on for App Lock"
+                            else "Locked apps only show \"New on WhatsApp\", not the message",
+                            checked = privateNotifications,
+                            enabled = true,
+                            onCheckedChange = { isChecked ->
+                                privateNotifications = isChecked
+                                appLockRepository.setPrivateNotificationsEnabled(isChecked)
+                                if (isChecked && !dev.pranav.applock.services.PrivateNotificationService.hasAccess(context)) {
+                                    context.startActivity(
+                                        Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                    Toast.makeText(context, "Allow notification access for App Lock", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        ),
+                        ActionSettingItem(
+                            icon = Icons.Default.Star,
+                            title = "Always show",
+                            subtitle = if (notificationExceptions.isEmpty()) "Chats or groups that keep normal notifications"
+                            else notificationExceptions.sorted().joinToString(", "),
+                            onClick = { showExceptionsDialog = true }
                         ),
                     )
                 )
@@ -1118,5 +1170,54 @@ fun LinkItem(
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent
         )
+    )
+}
+
+/** Edit the chats/groups whose notifications are always shown in full. */
+@Composable
+private fun NotificationExceptionsDialog(
+    names: Set<String>,
+    onChange: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var input by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Always show") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Notifications from these chats or groups stay normal. Type the name exactly as it appears in the notification (e.g. a group name).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        label = { Text("Chat or group name") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            val name = input.trim()
+                            if (name.isNotEmpty()) onChange(names + name)
+                            input = ""
+                        },
+                        enabled = input.isNotBlank()
+                    ) { Text("Add") }
+                }
+                names.sorted().forEach { name ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { onChange(names - name) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Remove $name")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
     )
 }

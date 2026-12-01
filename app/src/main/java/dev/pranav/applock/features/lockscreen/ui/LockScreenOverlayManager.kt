@@ -176,6 +176,7 @@ class LockScreenOverlayManager(private val context: Context):
 
                                 else -> {
                                     dev.pranav.applock.features.lockscreen.love.MidnightRoseLockScreen(
+                                        pinLength = appLockRepository.getPinLength(),
                                         appName = appName,
                                         packageName = lockedPackageName,
                                         showBiometricButton = appLockRepository.isBiometricAuthEnabled(),

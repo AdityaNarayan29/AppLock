@@ -162,5 +162,16 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+        <!-- Optional private notifications (off unless turned on in Settings) -->
+        <service
+            android:name=".services.PrivateNotificationService"
+            android:exported="true"
+            android:label="App Lock private notifications"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
     </application>
 </manifest>

@@ -116,6 +116,7 @@ fun AppNavHost(navController: NavHostController, startDestination: String) {
 
                 else -> {
                     dev.pranav.applock.features.lockscreen.love.MidnightRoseLockScreen(
+                        pinLength = application.appLockRepository.getPinLength(),
                         appName = null,
                         packageName = null,
                         showBiometricButton = application.appLockRepository.isBiometricAuthEnabled(),

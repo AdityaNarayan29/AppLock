@@ -22,8 +22,25 @@ class PreferencesRepository(context: Context) {
     fun setPassword(password: String) {
         val salt = SecurityUtils.generateSalt()
         val saltedHash = SecurityUtils.hashPassword(password, salt)
-        appLockPrefs.edit(commit = true) { putString(KEY_PASSWORD, saltedHash) }
+        appLockPrefs.edit(commit = true) {
+            putString(KEY_PASSWORD, saltedHash)
+            putInt(KEY_PIN_LENGTH, password.length)
+        }
     }
+
+    /** Length of the PIN (0 = not known yet; learned on the next correct entry). */
+    fun getPinLength(): Int = appLockPrefs.getInt(KEY_PIN_LENGTH, 0)
+
+    // Private notifications: locked apps only show "New on <app>" (optional)
+    fun isPrivateNotificationsEnabled(): Boolean = settingsPrefs.getBoolean(KEY_PRIVATE_NOTIFICATIONS, false)
+    fun setPrivateNotificationsEnabled(enabled: Boolean) =
+        settingsPrefs.edit { putBoolean(KEY_PRIVATE_NOTIFICATIONS, enabled) }
+
+    /** Chat/group names whose notifications are always shown normally. */
+    fun getNotificationExceptions(): Set<String> =
+        settingsPrefs.getStringSet(KEY_NOTIFICATION_EXCEPTIONS, emptySet())?.toSet() ?: emptySet()
+    fun setNotificationExceptions(names: Set<String>) =
+        settingsPrefs.edit { putStringSet(KEY_NOTIFICATION_EXCEPTIONS, names) }
 
     fun getPassword(): String? {
         return appLockPrefs.getString(KEY_PASSWORD, null)
@@ -36,7 +53,12 @@ class PreferencesRepository(context: Context) {
         val sanitizedInput = SecurityUtils.sanitizePassword(input)
 
         if (SecurityUtils.isSaltedHash(stored)) {
-            return SecurityUtils.verifyPassword(sanitizedInput, stored)
+            val ok = SecurityUtils.verifyPassword(sanitizedInput, stored)
+            // Remember the PIN length so the keypad can stop (and unlock) at the right digit
+            if (ok && getPinLength() != input.length) {
+                appLockPrefs.edit { putInt(KEY_PIN_LENGTH, input.length) }
+            }
+            return ok
         }
 
         if (stored == input || stored == sanitizedInput) {
@@ -186,6 +208,9 @@ class PreferencesRepository(context: Context) {
         private const val PREFS_NAME_SETTINGS = "app_lock_settings"
 
         private const val KEY_PASSWORD = "password"
+        private const val KEY_PIN_LENGTH = "pin_length"
+        private const val KEY_PRIVATE_NOTIFICATIONS = "private_notifications"
+        private const val KEY_NOTIFICATION_EXCEPTIONS = "notification_exceptions"
         private const val KEY_PATTERN = "pattern"
         private const val KEY_BIOMETRIC_AUTH_ENABLED = "use_biometric_auth"
         private const val KEY_DISABLE_HAPTICS = "disable_haptics"

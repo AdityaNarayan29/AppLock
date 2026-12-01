@@ -95,6 +95,8 @@ fun MidnightRoseLockScreen(
     onClose: () -> Unit,
     showClose: Boolean = true,
     autoBiometric: Boolean = false,
+    /** PIN length if known (0 = unknown): limits typing and unlocks at the last digit. */
+    pinLength: Int = 0,
 ) {
     // Fingerprint first: open the prompt right away (at most once every few seconds,
     // so cancelling it to use the PIN doesn't immediately reopen it)
@@ -149,11 +151,18 @@ fun MidnightRoseLockScreen(
     }
 
     fun press(digit: String) {
-        if (pin.length >= 16) return
+        val maxLen = if (pinLength > 0) pinLength else 16
+        if (pin.length >= maxLen) return
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         error = false
         pin += digit
-        if (autoUnlock && pin.length >= 4) onPinAttempt(pin)
+        when {
+            // Known length: try as soon as the last digit is in
+            pinLength > 0 && pin.length == pinLength -> {
+                if (!onPinAttempt(pin)) wrongPin()
+            }
+            autoUnlock && pin.length >= 4 -> onPinAttempt(pin)
+        }
     }
 
     fun submit() {
@@ -273,11 +282,11 @@ fun MidnightRoseLockScreen(
                     Modifier.graphicsLayer { translationX = shake.value },
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    repeat(maxOf(4, pin.length)) { i -> HeartDot(filled = i < pin.length, accent = accent) }
+                    repeat(maxOf(if (pinLength > 0) pinLength else 4, pin.length)) { i -> HeartDot(filled = i < pin.length, accent = accent) }
                 }
 
                 AnimatedVisibility(
-                    visible = !autoUnlock && pin.length >= 4,
+                    visible = pinLength == 0 && !autoUnlock && pin.length >= 4,
                     enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = 0.55f), initialScale = 0.8f),
                     exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f)
                 ) {
