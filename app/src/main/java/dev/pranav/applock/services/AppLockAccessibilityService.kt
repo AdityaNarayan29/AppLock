@@ -52,6 +52,18 @@ class AppLockAccessibilityService : AccessibilityService() {
          * Show the PIN lock again for [packageName], e.g. after the fingerprint prompt
          * was cancelled ("Use PIN"). Without this the app stayed open.
          */
+        /** Turn this Accessibility service off when it's no longer needed (payment apps block it). */
+        fun disableIfUnused() {
+            val service = instance ?: return
+            val repo = service.appLockRepository
+            if (repo.getBackendImplementation() != BackendImplementation.ACCESSIBILITY &&
+                !repo.isAntiUninstallEnabled()
+            ) {
+                Log.d(TAG, "Accessibility not needed anymore, turning it off")
+                service.disableSelf()
+            }
+        }
+
         fun relock(packageName: String) {
             val service = instance ?: return
             AppLockManager.reportBiometricAuthFinished()

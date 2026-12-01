@@ -126,7 +126,7 @@ class UsageLockService: Service() {
         timer = Timer("AppLockUsageStatsMonitor", true)
         timer?.schedule(timerTask {
             safeMonitorForegroundApp()
-        }, 0, 250)
+        }, 0, 150)
     }
 
     private fun safeMonitorForegroundApp() {
@@ -155,6 +155,12 @@ class UsageLockService: Service() {
 
             if (triggeringPackage in appLockRepository.getTriggerExcludedApps()) {
                 return
+            }
+
+            // Still using an unlocked app: keep its unlock fresh, so the grace period
+            // counts from when she leaves it (not from when she unlocked it).
+            if (currentPackage == triggeringPackage && AppLockManager.appUnlockTimes.containsKey(currentPackage)) {
+                AppLockManager.appUnlockTimes[currentPackage] = System.currentTimeMillis()
             }
 
             if (currentPackage == triggeringPackage && AppLockManager.isAppTemporarilyUnlocked(

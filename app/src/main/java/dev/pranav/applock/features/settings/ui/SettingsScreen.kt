@@ -814,6 +814,7 @@ fun BackendSelectionCard(
                                     context.startService(
                                         Intent(context, UsageLockService::class.java)
                                     )
+                                    dev.pranav.applock.services.AppLockAccessibilityService.disableIfUnused()
                                 }
                                 BackendImplementation.ACCESSIBILITY -> {
                                     if (!context.isAccessibilityServiceEnabled()) {

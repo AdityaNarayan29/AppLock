@@ -146,7 +146,9 @@ class PreferencesRepository(context: Context) {
     fun getBackendImplementation(): BackendImplementation {
         val backend = settingsPrefs.getString(
             KEY_BACKEND_IMPLEMENTATION,
-            BackendImplementation.ACCESSIBILITY.name
+            // Usage Stats by default: UPI/payment apps refuse payments while a
+            // non-Play-Store Accessibility service is on.
+            BackendImplementation.USAGE_STATS.name
         )
         return try {
             BackendImplementation.valueOf(backend ?: BackendImplementation.ACCESSIBILITY.name)

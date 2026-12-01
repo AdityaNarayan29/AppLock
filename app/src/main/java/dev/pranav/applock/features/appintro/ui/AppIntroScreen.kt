@@ -147,7 +147,7 @@ fun AppIntroScreen(navController: NavController) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
 
-    var selectedMethod by remember { mutableStateOf(AppUsageMethod.ACCESSIBILITY) }
+    var selectedMethod by remember { mutableStateOf(AppUsageMethod.USAGE_STATS) }
     var overlayPermissionGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var notificationPermissionGranted by remember {
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
