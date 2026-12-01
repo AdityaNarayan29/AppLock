@@ -1,5 +1,6 @@
 package dev.pranav.applock.features.settings.ui
 
+import dev.pranav.applock.ui.theme.roseGlowBackground
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -196,7 +197,9 @@ fun SettingsScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
+            .roseGlowBackground()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.settings_screen_title)) },
@@ -210,12 +213,11 @@ fun SettingsScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
-        },
-        containerColor = MaterialTheme.colorScheme.surface
+        }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

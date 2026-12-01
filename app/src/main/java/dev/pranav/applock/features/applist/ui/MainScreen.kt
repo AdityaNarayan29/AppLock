@@ -1,5 +1,6 @@
 package dev.pranav.applock.features.applist.ui
 
+import dev.pranav.applock.ui.theme.roseGlowBackground
 import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -124,8 +125,9 @@ fun MainScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
+            .roseGlowBackground()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             MediumFlexibleTopAppBar(
                 title = {
@@ -206,7 +208,8 @@ fun MainScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
             )
         },

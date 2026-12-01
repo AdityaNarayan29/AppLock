@@ -13,7 +13,54 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+val RoseAccent = Color(0xFFFF5C8A)
+val RoseNight = Color(0xFF120E16)
+
+private val RoseGlassColors = darkColorScheme(
+    primary = RoseAccent,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF4A1A2C),
+    onPrimaryContainer = Color(0xFFFFD9E2),
+    inversePrimary = Color(0xFFB4234D),
+    secondary = Color(0xFFE7B8C6),
+    onSecondary = Color(0xFF2B1620),
+    secondaryContainer = Color(0xFF33222B),
+    onSecondaryContainer = Color(0xFFF6DCE5),
+    tertiary = Color(0xFFC9A2FF),
+    onTertiary = Color(0xFF2A1748),
+    tertiaryContainer = Color(0xFF3A2A55),
+    onTertiaryContainer = Color(0xFFEBDCFF),
+    background = RoseNight,
+    onBackground = Color(0xFFF6EEF2),
+    surface = RoseNight,
+    onSurface = Color(0xFFF6EEF2),
+    surfaceVariant = Color(0xFF2A2128),
+    onSurfaceVariant = Color(0xFFCFC3CA),
+    surfaceTint = RoseAccent,
+    inverseSurface = Color(0xFFF6EEF2),
+    inverseOnSurface = Color(0xFF231B21),
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF3B0A0A),
+    errorContainer = Color(0xFF5C1A1A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF5A4B54),
+    outlineVariant = Color(0xFF3A2F37),
+    scrim = Color.Black,
+    surfaceBright = Color(0xFF2E242B),
+    surfaceDim = RoseNight,
+    surfaceContainerLowest = Color(0xFF0D0A10),
+    surfaceContainerLow = Color(0xFF17121B),
+    surfaceContainer = Color(0xFF1C161F),
+    surfaceContainerHigh = Color(0xFF241D27),
+    surfaceContainerHighest = Color(0xFF2C242F),
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -23,15 +70,9 @@ fun AppLockTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> darkColorScheme()
-        else -> expressiveLightColorScheme()
-    }
+    // "Rose Glass": one fixed dark theme for the whole app, matching the Midnight Rose lock screen.
+    // (Ignores light mode and wallpaper colours on purpose.)
+    val colorScheme = RoseGlassColors
     val shapes = Shapes(largeIncreased = RoundedCornerShape(36.0.dp))
 
     MaterialExpressiveTheme(
@@ -40,5 +81,21 @@ fun AppLockTheme(
         shapes = shapes,
         content = content,
         motionScheme = MotionScheme.expressive()
+    )
+}
+
+/** Rose Glass page background: deep night colour with a soft rose glow at the top. */
+fun Modifier.roseGlowBackground(): Modifier = drawBehind {
+    drawRect(RoseNight)
+    val center = Offset(size.width * 0.15f, -size.width * 0.1f)
+    val radius = size.width * 1.05f
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(RoseAccent.copy(alpha = 0.26f), Color.Transparent),
+            center = center,
+            radius = radius
+        ),
+        radius = radius,
+        center = center
     )
 }
