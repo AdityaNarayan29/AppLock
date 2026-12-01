@@ -1,12 +1,29 @@
 package dev.pranav.applock.features.lockscreen.love
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -53,7 +73,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import dev.pranav.applock.ui.icons.Backspace
 import dev.pranav.applock.ui.icons.Fingerprint
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val Night = Color(0xFF120E16)
@@ -62,8 +81,8 @@ private val Muted = Color(0xFFA898A2)
 private val Soft = Color(0xFFCFC3CA)
 
 /**
- * "Midnight Rose" PIN lock screen: dark background with a soft rose glow, floating hearts,
- * the love note from love-notes.json, heart PIN indicators and round glass keys.
+ * "Midnight Rose" PIN lock screen: dark background with a breathing rose glow, floating hearts,
+ * the love note from love-notes.json, bouncing heart PIN dots and glowing glass keys.
  */
 @Composable
 fun MidnightRoseLockScreen(
@@ -92,6 +111,7 @@ fun MidnightRoseLockScreen(
     val message = remember(config) { config.pickMessage() }
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val shake = remember { Animatable(0f) }
 
@@ -104,12 +124,27 @@ fun MidnightRoseLockScreen(
         }
     }
 
+    // ---- Motion ----
+    // Slow "breathing" of the rose glow
+    val breath = rememberInfiniteTransition(label = "breath")
+    val glow by breath.animateFloat(
+        initialValue = 0.75f, targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(tween(3600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "glow"
+    )
+    // Entrance: top content and keypad fade + slide up, keypad slightly later
+    var appeared by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { appeared = true }
+    val topIn by animateFloatAsState(if (appeared) 1f else 0f, tween(550, easing = FastOutSlowInEasing), label = "topIn")
+    val padIn by animateFloatAsState(if (appeared) 1f else 0f, tween(650, delayMillis = 120, easing = FastOutSlowInEasing), label = "padIn")
+    val statusColor by animateColorAsState(if (error) accent else Muted, tween(250), label = "status")
+
     fun wrongPin() {
         error = true
         pin = ""
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
-            for (x in listOf(18f, -14f, 10f, -6f, 0f)) shake.animateTo(x, tween(45))
+            for (x in listOf(20f, -16f, 12f, -8f, 4f, 0f)) shake.animateTo(x, tween(42))
         }
     }
 
@@ -130,12 +165,24 @@ fun MidnightRoseLockScreen(
             .fillMaxSize()
             .background(Night)
     ) {
-        // Rose glow
+        // Breathing rose glow (top) and a faint counter-glow behind the keypad
         Box(
             Modifier
                 .size(560.dp)
                 .offset(x = (-90).dp, y = (-240).dp)
-                .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.30f), Color.Transparent)))
+                .graphicsLayer {
+                    scaleX = glow; scaleY = glow
+                    alpha = 0.7f + (glow - 0.75f) * 0.75f
+                }
+                .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), Color.Transparent)))
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .size(460.dp)
+                .offset(y = 230.dp)
+                .graphicsLayer { alpha = 1.9f - glow }
+                .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.12f), Color.Transparent)))
         )
         if (config.hearts) {
             FloatingHearts(color = accent, modifier = Modifier.fillMaxSize(), count = 10)
@@ -159,74 +206,113 @@ fun MidnightRoseLockScreen(
                 .padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // "Continue to <app>" chip
-            if (!appName.isNullOrBlank()) Row(
-                Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(999.dp))
-                    .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column(
+                Modifier.graphicsLayer {
+                    alpha = topIn
+                    translationY = with(density) { (1f - topIn) * 24.dp.toPx() }
+                },
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (icon != null) {
-                    Image(
-                        bitmap = icon,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                // "Continue to <app>" chip with a soft breathing rose rim
+                if (!appName.isNullOrBlank()) Row(
+                    Modifier
+                        .drawBehind {
+                            drawRoundRect(
+                                brush = Brush.radialGradient(
+                                    listOf(accent.copy(alpha = 0.22f * glow), Color.Transparent),
+                                    center = Offset(size.width / 2, size.height / 2),
+                                    radius = size.width * 0.75f
+                                ),
+                                topLeft = Offset(-size.width * 0.15f, -size.height * 0.6f),
+                                size = androidx.compose.ui.geometry.Size(size.width * 1.3f, size.height * 2.2f)
+                            )
+                        }
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .border(1.dp, accent.copy(alpha = 0.10f + 0.14f * (glow - 0.75f) / 0.4f), RoundedCornerShape(999.dp))
+                        .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (icon != null) {
+                        Image(
+                            bitmap = icon,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    }
+                    Text(
+                        text = "Continue to $appName",
+                        color = Soft,
+                        fontSize = 14.sp
                     )
                 }
+
+                Spacer(Modifier.height(40.dp))
                 Text(
-                    text = "Continue to $appName",
-                    color = Soft,
-                    fontSize = 14.sp
+                    text = message,
+                    color = Color.White,
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 32.sp,
+                    lineHeight = 39.sp,
+                    textAlign = TextAlign.Center
                 )
-            }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = if (error) "Wrong PIN, try again" else "ENTER YOUR PIN",
+                    color = statusColor,
+                    fontSize = 13.sp,
+                    letterSpacing = 1.sp
+                )
 
-            Spacer(Modifier.height(40.dp))
-            Text(
-                text = message,
-                color = Color.White,
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                fontSize = 32.sp,
-                lineHeight = 39.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = if (error) "Wrong PIN, try again" else "ENTER YOUR PIN",
-                color = if (error) accent else Muted,
-                fontSize = 13.sp,
-                letterSpacing = 1.sp
-            )
-
-            Spacer(Modifier.height(28.dp))
-            Row(
-                Modifier.graphicsLayer { translationX = shake.value },
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                repeat(maxOf(4, pin.length)) { i -> HeartDot(filled = i < pin.length, accent = accent) }
-            }
-
-            if (!autoUnlock && pin.length >= 4) {
-                Spacer(Modifier.height(22.dp))
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(accent)
-                        .clickable(role = Role.Button, onClick = { submit() })
-                        .padding(horizontal = 28.dp, vertical = 12.dp)
+                Spacer(Modifier.height(28.dp))
+                Row(
+                    Modifier.graphicsLayer { translationX = shake.value },
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text("Unlock", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    repeat(maxOf(4, pin.length)) { i -> HeartDot(filled = i < pin.length, accent = accent) }
+                }
+
+                AnimatedVisibility(
+                    visible = !autoUnlock && pin.length >= 4,
+                    enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = 0.55f), initialScale = 0.8f),
+                    exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.9f)
+                ) {
+                    Box(Modifier.padding(top = 22.dp)) {
+                        Box(
+                            Modifier
+                                .drawBehind {
+                                    drawCircle(
+                                        Brush.radialGradient(
+                                            listOf(accent.copy(alpha = 0.45f), Color.Transparent),
+                                            center = center, radius = size.width * 0.7f
+                                        ),
+                                        radius = size.width * 0.7f
+                                    )
+                                }
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(accent)
+                                .clickable(role = Role.Button, onClick = { submit() })
+                                .padding(horizontal = 28.dp, vertical = 12.dp)
+                        ) {
+                            Text("Unlock", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
 
             Spacer(Modifier.weight(1f))
 
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(
+                Modifier.graphicsLayer {
+                    alpha = padIn
+                    translationY = with(density) { (1f - padIn) * 48.dp.toPx() }
+                },
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
                 listOf(
                     listOf("1", "2", "3"),
                     listOf("4", "5", "6"),
@@ -237,14 +323,12 @@ fun MidnightRoseLockScreen(
                         row.forEach { key ->
                             when (key) {
                                 "bio" -> if (showBiometricButton) {
-                                    PlainKey(onClick = onBiometricAuth) {
-                                        Icon(Fingerprint, contentDescription = "Unlock with fingerprint", tint = accent, modifier = Modifier.size(32.dp))
-                                    }
+                                    FingerprintKey(accent = accent, onClick = onBiometricAuth)
                                 } else {
                                     Spacer(Modifier.size(76.dp))
                                 }
 
-                                "del" -> PlainKey(onClick = {
+                                "del" -> PlainKey(accent = accent, onClick = {
                                     if (pin.isNotEmpty()) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         pin = pin.dropLast(1)
@@ -253,7 +337,7 @@ fun MidnightRoseLockScreen(
                                     Icon(Backspace, contentDescription = "Delete", tint = Soft, modifier = Modifier.size(28.dp))
                                 }
 
-                                else -> GlassKey(onClick = { press(key) }) {
+                                else -> GlassKey(accent = accent, onClick = { press(key) }) {
                                     Text(key, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Light)
                                 }
                             }
@@ -265,39 +349,111 @@ fun MidnightRoseLockScreen(
     }
 }
 
+/** Round glass key: sinks, brightens and glows rose while pressed, springs back on release. */
 @Composable
-private fun GlassKey(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun GlassKey(accent: Color, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val p by animateFloatAsState(
+        if (pressed) 1f else 0f,
+        if (pressed) tween(70) else spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        label = "keyPress"
+    )
     Box(
         Modifier
             .size(76.dp)
+            .graphicsLayer {
+                val s = 1f - 0.08f * p
+                scaleX = s; scaleY = s
+            }
+            .drawBehind {
+                if (p > 0.01f) drawCircle(
+                    Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.45f * p.coerceIn(0f, 1f)), Color.Transparent),
+                        center = center, radius = size.minDimension * 0.85f
+                    ),
+                    radius = size.minDimension * 0.85f
+                )
+            }
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .background(Color.White.copy(alpha = 0.05f + 0.12f * p.coerceIn(0f, 1f)))
+            .border(1.dp, lerpColor(Color.White.copy(alpha = 0.10f), accent.copy(alpha = 0.7f), p.coerceIn(0f, 1f)), CircleShape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { content() }
 }
 
 @Composable
-private fun PlainKey(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun PlainKey(accent: Color, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val p by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f), label = "plainPress")
     Box(
         Modifier
             .size(76.dp)
+            .graphicsLayer { val s = 1f - 0.1f * p; scaleX = s; scaleY = s }
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .background(accent.copy(alpha = 0.12f * p.coerceIn(0f, 1f)))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { content() }
 }
 
+/** Fingerprint key with a slow pulse ring, so it's clear she can tap it. */
 @Composable
-private fun HeartDot(filled: Boolean, accent: Color) {
-    Canvas(Modifier.size(20.dp)) {
-        val s = size.minDimension * 1.15f
-        val path = heartPath(size.width / 2f, size.height / 2f + s * 0.12f, s)
-        if (filled) {
-            drawPath(path, color = accent)
-        } else {
-            drawPath(path, color = Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.6.dp.toPx()))
+private fun FingerprintKey(accent: Color, onClick: () -> Unit) {
+    val pulse = rememberInfiniteTransition(label = "fpPulse")
+    val t by pulse.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "fpT"
+    )
+    Box(
+        Modifier
+            .size(76.dp)
+            .drawBehind {
+                val r = size.minDimension / 2f * (0.7f + 0.45f * t)
+                drawCircle(accent.copy(alpha = 0.45f * (1f - t)), radius = r, style = Stroke(width = 1.5.dp.toPx()))
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        PlainKey(accent = accent, onClick = onClick) {
+            Icon(Fingerprint, contentDescription = "Unlock with fingerprint", tint = accent, modifier = Modifier.size(32.dp))
         }
     }
 }
+
+/** Heart PIN dot: pops in with a bounce and a rose glow when a digit is entered. */
+@Composable
+private fun HeartDot(filled: Boolean, accent: Color) {
+    val p by animateFloatAsState(
+        if (filled) 1f else 0f,
+        spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessMedium),
+        label = "heartFill"
+    )
+    Canvas(
+        Modifier
+            .size(20.dp)
+            .graphicsLayer { val s = 0.85f + 0.15f * p; scaleX = s; scaleY = s }
+    ) {
+        val fill = p.coerceIn(0f, 1f)
+        if (fill > 0.01f) {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(accent.copy(alpha = 0.40f * fill), Color.Transparent),
+                    center = center, radius = size.minDimension * 1.1f
+                ),
+                radius = size.minDimension * 1.1f
+            )
+        }
+        val s = size.minDimension * 1.15f
+        val path = heartPath(size.width / 2f, size.height / 2f + s * 0.12f, s)
+        drawPath(path, color = Color.White.copy(alpha = 0.45f * (1f - fill)), style = Stroke(width = 1.6.dp.toPx()))
+        drawPath(path, color = accent.copy(alpha = fill))
+    }
+}
+
+private fun lerpColor(a: Color, b: Color, t: Float) = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = a.alpha + (b.alpha - a.alpha) * t,
+)

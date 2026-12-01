@@ -11,7 +11,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -84,14 +91,27 @@ fun AppLockTheme(
     )
 }
 
-/** Rose Glass page background: deep night colour with a soft rose glow at the top. */
-fun Modifier.roseGlowBackground(): Modifier = drawBehind {
+/** Slow 0.8..1.2 "breathing" value for the rose glow. Read it inside draw code only. */
+@Composable
+fun rememberRoseBreath(): () -> Float {
+    val t = rememberInfiniteTransition(label = "roseBreath")
+    val v by t.animateFloat(
+        initialValue = 0.8f, targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "roseBreathValue"
+    )
+    return { v }
+}
+
+/** Rose Glass page background: deep night colour with a soft (optionally breathing) rose glow at the top. */
+fun Modifier.roseGlowBackground(breath: () -> Float = { 1f }): Modifier = drawBehind {
     drawRect(RoseNight)
+    val b = breath()
     val center = Offset(size.width * 0.15f, -size.width * 0.1f)
-    val radius = size.width * 1.05f
+    val radius = size.width * 1.05f * (0.9f + 0.1f * b)
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(RoseAccent.copy(alpha = 0.26f), Color.Transparent),
+            listOf(RoseAccent.copy(alpha = 0.26f * b), Color.Transparent),
             center = center,
             radius = radius
         ),
