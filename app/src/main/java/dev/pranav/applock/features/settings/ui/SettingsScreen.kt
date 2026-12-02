@@ -1,5 +1,9 @@
 package dev.pranav.applock.features.settings.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import dev.pranav.applock.ui.theme.roseGlowBackground
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -100,6 +104,25 @@ fun SettingsScreen(
     var privateNotifications by remember { mutableStateOf(appLockRepository.isPrivateNotificationsEnabled()) }
     var notificationExceptions by remember { mutableStateOf(appLockRepository.getNotificationExceptions()) }
     var showExceptionsDialog by remember { mutableStateOf(false) }
+    var currentIcon by remember { mutableStateOf(dev.pranav.applock.features.appicon.AppIcons.current(context)) }
+    var showIconDialog by remember { mutableStateOf(false) }
+
+    if (showIconDialog) {
+        AppIconDialog(
+            selectedId = currentIcon.id,
+            onSelect = { option ->
+                dev.pranav.applock.features.appicon.AppIcons.apply(context, option)
+                currentIcon = option
+                showIconDialog = false
+                Toast.makeText(
+                    context,
+                    "Now \"${option.label}\". The home screen updates in a few seconds.",
+                    Toast.LENGTH_LONG
+                ).show()
+            },
+            onDismiss = { showIconDialog = false }
+        )
+    }
 
     if (showExceptionsDialog) {
         NotificationExceptionsDialog(
@@ -343,6 +366,23 @@ fun SettingsScreen(
                                 )
                             } else stringResource(R.string.settings_screen_unlock_duration_summary_immediate),
                             onClick = { showUnlockTimeDialog = true }
+                        ),
+                    )
+                )
+            }
+
+            item {
+                SectionTitle(text = "Appearance")
+            }
+
+            item {
+                SettingsGroup(
+                    items = listOf(
+                        ActionSettingItem(
+                            icon = Icons.Default.Palette,
+                            title = "App icon & name",
+                            subtitle = "Now: ${currentIcon.label}",
+                            onClick = { showIconDialog = true }
                         ),
                     )
                 )
@@ -1219,5 +1259,57 @@ private fun NotificationExceptionsDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    )
+}
+
+/** Pick the home-screen icon & name (presets built into the app). */
+@Composable
+private fun AppIconDialog(
+    selectedId: String,
+    onSelect: (dev.pranav.applock.features.appicon.AppIcons.Option) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("App icon & name") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Choose how App Lock appears on the home screen. Calculator, Notes and Weather keep it low-key.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                dev.pranav.applock.features.appicon.AppIcons.options.forEach { option ->
+                    val icon = remember(option.iconRes) {
+                        androidx.core.content.ContextCompat.getDrawable(context, option.iconRes)
+                            ?.let { it.toBitmap(96, 96).asImageBitmap() }
+                    }
+                    val selected = option.id == selectedId
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { onSelect(option) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (icon != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                            )
+                        }
+                        Text(option.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (selected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
