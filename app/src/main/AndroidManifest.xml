@@ -248,5 +248,29 @@
             </intent-filter>
         </service>
 
+        <!-- Love note widget + "Discreet" Quick Settings tile -->
+        <receiver
+            android:name=".features.widget.LoveWidgetProvider"
+            android:exported="false"
+            android:label="Love note">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/love_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".features.widget.DiscreetTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_discreet"
+            android:label="Discreet"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
     </application>
 </manifest>

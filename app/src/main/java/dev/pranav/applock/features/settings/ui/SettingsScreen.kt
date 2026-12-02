@@ -106,6 +106,7 @@ fun SettingsScreen(
     var showExceptionsDialog by remember { mutableStateOf(false) }
     var currentIcon by remember { mutableStateOf(dev.pranav.applock.features.appicon.AppIcons.current(context)) }
     var showIconDialog by remember { mutableStateOf(false) }
+    var discreetWidget by remember { mutableStateOf(dev.pranav.applock.features.widget.WidgetPrefs.isDiscreet(context)) }
 
     if (showIconDialog) {
         AppIconDialog(
@@ -383,6 +384,17 @@ fun SettingsScreen(
                             title = "App icon & name",
                             subtitle = "Now: ${currentIcon.label}",
                             onClick = { showIconDialog = true }
+                        ),
+                        ToggleSettingItem(
+                            icon = Icons.Default.VisibilityOff,
+                            title = "Discreet widget",
+                            subtitle = if (discreetWidget) "Widget shows only the date" else "Widget shows today's note",
+                            checked = discreetWidget,
+                            enabled = true,
+                            onCheckedChange = { isChecked ->
+                                discreetWidget = isChecked
+                                dev.pranav.applock.features.widget.WidgetPrefs.setDiscreet(context, isChecked)
+                            }
                         ),
                     )
                 )
