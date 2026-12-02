@@ -76,6 +76,7 @@ import dev.pranav.applock.ui.icons.Fingerprint
 import kotlinx.coroutines.launch
 
 private val Night = Color(0xFF120E16)
+private val StarryNavy = Color(0xFF0A0F24)
 private var lastAutoBiometric = 0L
 private val Muted = Color(0xFFA898A2)
 private val Soft = Color(0xFFCFC3CA)
@@ -109,8 +110,12 @@ fun MidnightRoseLockScreen(
     }
 
     val config = rememberLoveConfig()
-    val accent = config.color
+    // Starry Night between 9 PM and 5 AM: deep navy, gold accent, twinkling stars and a moon
+    val night = remember(config) { config.isNight() }
+    val accent = if (night) config.nightColor else config.color
+    val background = if (night) StarryNavy else Night
     val message = remember(config) { config.pickMessage() }
+    val daysLine = remember(config) { config.daysLine() }
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -172,7 +177,7 @@ fun MidnightRoseLockScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Night)
+            .background(background)
     ) {
         // Breathing rose glow (top) and a faint counter-glow behind the keypad
         Box(
@@ -193,8 +198,12 @@ fun MidnightRoseLockScreen(
                 .graphicsLayer { alpha = 1.9f - glow }
                 .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.12f), Color.Transparent)))
         )
+        if (night) {
+            TwinklingStars(Modifier.fillMaxSize())
+            Moon(accent, background, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(top = 24.dp, end = 28.dp))
+        }
         if (config.hearts) {
-            FloatingHearts(color = accent, modifier = Modifier.fillMaxSize(), count = 10)
+            FloatingHearts(color = accent, modifier = Modifier.fillMaxSize(), count = if (night) 6 else 10)
         }
 
         if (showClose) {
@@ -269,6 +278,10 @@ fun MidnightRoseLockScreen(
                     lineHeight = 39.sp,
                     textAlign = TextAlign.Center
                 )
+                if (daysLine != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(daysLine, color = accent.copy(alpha = 0.9f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = if (error) "Wrong PIN, try again" else "ENTER YOUR PIN",
@@ -466,3 +479,38 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
     blue = a.blue + (b.blue - a.blue) * t,
     alpha = a.alpha + (b.alpha - a.alpha) * t,
 )
+
+/** Night sky: small stars that slowly twinkle at different speeds. */
+@Composable
+private fun TwinklingStars(modifier: Modifier = Modifier) {
+    val stars = remember {
+        val r = kotlin.random.Random(7)
+        List(42) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.62f, 0.6f + r.nextFloat() * 1.4f, r.nextFloat()) }
+    }
+    val t = rememberInfiniteTransition(label = "stars")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "starPhase")
+    Canvas(modifier) {
+        stars.forEach { (x, y, s, p) ->
+            val tw = 0.5f + 0.5f * kotlin.math.sin(((phase + p) * 2f * Math.PI).toFloat())
+            drawCircle(
+                Color.White.copy(alpha = 0.25f + 0.6f * tw),
+                radius = s.dp.toPx(),
+                center = Offset(x * size.width, y * size.height)
+            )
+        }
+    }
+}
+
+/** Crescent moon with a soft glow. */
+@Composable
+private fun Moon(color: Color, sky: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(44.dp)) {
+        val r = size.minDimension / 2f
+        drawCircle(
+            Brush.radialGradient(listOf(color.copy(alpha = 0.35f), Color.Transparent), center = center, radius = r * 2f),
+            radius = r * 2f
+        )
+        drawCircle(color, radius = r * 0.8f)
+        drawCircle(sky, radius = r * 0.72f, center = Offset(center.x + r * 0.38f, center.y - r * 0.28f))
+    }
+}

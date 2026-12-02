@@ -29,6 +29,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.time.LocalDate
+import java.time.Period
+import java.time.temporal.ChronoUnit
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
@@ -45,13 +48,33 @@ data class LoveConfig(
     val messages: List<String>,
     val morning: List<String>,
     val night: List<String>,
-    val special: Map<String, String>, // "MM-dd" -> message
+    val special: Map<String, List<String>>, // "MM-dd" -> one or more messages for that day
     val hearts: Boolean,
     val color: Color,
+    /** Day you got together; shows "N days of us" and fills {days} / {years}. */
+    val since: LocalDate? = null,
+    /** Starry Night look between 9 PM and 5 AM. */
+    val nightMode: Boolean = true,
+    val nightColor: Color = Color(0xFFF2C14E),
 ) {
+    fun isNight(now: Date = Date()): Boolean {
+        val hour = Calendar.getInstance().apply { time = now }.get(Calendar.HOUR_OF_DAY)
+        return nightMode && (hour >= 21 || hour < 5)
+    }
+
+    fun daysTogether(today: LocalDate = LocalDate.now()): Long? =
+        since?.let { ChronoUnit.DAYS.between(it, today) }?.takeIf { it >= 0 }
+
+    /** "3,020 days of us", with a little celebration on round numbers. */
+    fun daysLine(today: LocalDate = LocalDate.now()): String? {
+        val d = daysTogether(today) ?: return null
+        val n = String.format(Locale.US, "%,d", d)
+        return if (d > 0 && d % 100 == 0L) "Day $n of us 🎉" else "$n days of us ❤"
+    }
+
     fun pickMessage(now: Date = Date()): String {
         val today = SimpleDateFormat("MM-dd", Locale.US).format(now)
-        special[today]?.let { return it }
+        special[today]?.takeIf { it.isNotEmpty() }?.let { return fill(it.random()) }
 
         val hour = Calendar.getInstance().apply { time = now }.get(Calendar.HOUR_OF_DAY)
         val pool = when {
@@ -59,7 +82,17 @@ data class LoveConfig(
             (hour >= 21 || hour < 5) && night.isNotEmpty() -> night
             else -> messages
         }
-        return pool.ifEmpty { DEFAULT.messages }.random()
+        return fill(pool.ifEmpty { DEFAULT.messages }.random())
+    }
+
+    /** Fills {days} and {years} in a message. */
+    private fun fill(text: String): String {
+        val today = LocalDate.now()
+        val days = daysTogether(today)
+        val years = since?.let { Period.between(it, today).years }
+        return text
+            .replace("{days}", days?.let { String.format(Locale.US, "%,d", it) } ?: "so many")
+            .replace("{years}", years?.toString() ?: "")
     }
 
     companion object {
@@ -78,14 +111,24 @@ data class LoveConfig(
                 val arr: JSONArray = o.optJSONArray(key) ?: return fallback
                 return (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
             }
+            fun color(key: String, fallback: Color): Color = runCatching {
+                Color(android.graphics.Color.parseColor(o.getString(key)))
+            }.getOrDefault(fallback)
 
-            val special = mutableMapOf<String, String>()
+            // A special day can have one message or a list of them
+            val special = mutableMapOf<String, List<String>>()
             o.optJSONObject("special")?.let { s ->
-                s.keys().forEach { k -> special[k] = s.optString(k) }
+                s.keys().forEach { k ->
+                    val arr = s.optJSONArray(k)
+                    special[k] = if (arr != null) {
+                        (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                    } else {
+                        listOf(s.optString(k)).filter { it.isNotBlank() }
+                    }
+                }
             }
-            val color = runCatching {
-                Color(android.graphics.Color.parseColor(o.optString("color", "#FF5C8A")))
-            }.getOrDefault(DEFAULT.color)
+            val since = o.optString("since", "").takeIf { it.isNotBlank() }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
             return LoveConfig(
                 messages = list("messages", DEFAULT.messages),
@@ -93,7 +136,10 @@ data class LoveConfig(
                 night = list("night", emptyList()),
                 special = special,
                 hearts = o.optBoolean("hearts", true),
-                color = color,
+                color = color("color", DEFAULT.color),
+                since = since,
+                nightMode = o.optBoolean("nightMode", true),
+                nightColor = color("nightColor", Color(0xFFF2C14E)),
             )
         }
     }

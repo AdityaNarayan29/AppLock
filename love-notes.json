@@ -1,19 +1,140 @@
 {
+  "since": "2018-08-26",
+
   "messages": [
-    "Hi love ❤️",
-    "Thinking of you 🌸",
-    "You're my favourite person 💕"
+    "Thinking of you, always ❤️",
+    "You're my favourite notification 💌",
+    "Still can't believe you're mine 🥹",
+    "You + me = my favourite story 📖",
+    "Somewhere, someone is thinking about you. It's me. It's always me 😌",
+    "Just checking: are you this cute on purpose? 😏",
+    "You make ordinary days feel like a date 🌹",
+    "Remember to smile. I'm probably smiling thinking of you 😊",
+    "Be honest… you opened this just to see my message 💕",
+    "My heart's home screen is you 📱❤️",
+    "{days} days and I'd still choose you every single time 💍",
+    "{days} days of us, and you still give me butterflies 🦋",
+    "I fall for you a little more every day 🌸",
+    "You're my safe place 🏡",
+    "Hey pretty, drink some water 💧 (and miss me a little)",
+    "Every love song makes sense because of you 🎶",
+    "If kisses were messages, this lock screen would never end 😘",
+    "You're the best thing that ever happened to me ✨",
+    "I'm the luckiest person alive and it's because of you 🍀",
+    "Your laugh is my favourite sound 🎵",
+    "You looked amazing today. Yes, I know without seeing 😉",
+    "Can't wait to hold your hand again 🤍",
+    "I'd cross every timezone just to say hi 🌍",
+    "Plot twist: you're the main character in my life 🎬",
+    "Missing you is my full-time job 💼❤️",
+    "You + chai + me. That's the dream ☕",
+    "Your hugs should come with a warning: highly addictive 🤗",
+    "Every day with you is my favourite day 📅",
+    "I still get nervous when you text me first 🙈",
+    "Life's better with you in it. Period. 💗",
+    "You're the reason I check my phone and smile 📲",
+    "Cutest person on this phone: you. Second: also you 💕",
+    "My favourite place in the world is next to you 📍",
+    "I love you more than yesterday, less than tomorrow 💞",
+    "You had me at hello. Still have me ❤️",
+    "Fun fact: I think about you way too much 🙃",
+    "Whatever you're doing, you're doing great, my love 🌟",
+    "Thank you for being you 🌷",
+    "You're my today and all of my tomorrows 🌅",
+    "I'd pick you in every lifetime ♾️",
+    "You're so beautiful it's honestly unfair 😍",
+    "Do you know how proud I am of you? Very. 🏆",
+    "If I could, I'd be right next to you right now 🫂",
+    "You make my heart do backflips 🤸",
+    "Wish I could steal you for just 5 minutes 🏃‍♂️💨",
+    "You're my favourite hello and my hardest goodbye 👋",
+    "Every time you smile, I fall again 😊",
+    "You're my person. Always. 🔒❤️",
+    "Being yours is my favourite thing 💝",
+    "Love you to the moon and back. And back again 🌙"
   ],
+
   "morning": [
-    "Good morning, beautiful ☀️"
+    "Good morning, beautiful ☀️",
+    "Rise and shine, my sunshine 🌞",
+    "Good morning to the prettiest girl in the world 🌸",
+    "Morning! I hope your coffee is as sweet as you ☕",
+    "Wake up, cutie, the world needs your smile 😊",
+    "First thought this morning? You. Obviously ❤️",
+    "Good morning, my love. Go conquer the day 💪",
+    "Another day, another reason to love you 🌅",
+    "Morning, gorgeous. Don't forget breakfast 🥞",
+    "Today's forecast: 100% chance of me missing you ☁️",
+    "Good morning! Sending you a big warm hug 🤗",
+    "Hey sleepyhead, I love you 😴❤️",
+    "The sun's up, but you're still the brightest thing in my day ☀️",
+    "Good morning to my favourite human 💕",
+    "Smile, love. It's a new day and you're amazing 🌼",
+    "Starting my day thinking of you, as always 🌷",
+    "Morning kisses sent: 1,000 😘",
+    "Hope today is as lovely as you are 🌈",
+    "Good morning, my whole heart ❤️",
+    "Wakey wakey, beautiful. I'm already missing you 🥰"
   ],
+
   "night": [
-    "Sleep well, I love you 🌙"
+    "Sleep well, I love you 🌙",
+    "Good night, my love. Dream of us ✨",
+    "Close your eyes. I'm right there with you 🌌",
+    "Good night, beautiful. Tomorrow is ours 🌙",
+    "Sweet dreams, my favourite person 💤",
+    "Sleep tight, cutie. Sending you a goodnight kiss 😘",
+    "The stars are pretty, but not as pretty as you ⭐",
+    "Wish I could be your blanket tonight 🫶",
+    "Good night, my everything 💫",
+    "Another day of loving you. Tomorrow, more 🌠",
+    "Rest now, love. You did amazing today 🌙",
+    "Dream big, sleep sweet, love you lots 💜",
+    "Hey, put the phone down and sleep. I love you 😴❤️",
+    "Missing you more at night 🌃",
+    "Good night to the girl who owns my heart 🔑",
+    "If you can't sleep, think of me. I'm thinking of you 💭",
+    "Night night, sweetheart 🧸",
+    "You're the last thing on my mind tonight, and the first tomorrow 🌙",
+    "Sleep well, princess 👑",
+    "Under the same moon, always together 🌕"
   ],
+
   "special": {
-    "02-14": "Happy Valentine's Day ❤️",
-    "12-25": "Merry Christmas, love 🎄"
+    "05-31": [
+      "Happy birthday, my love 🎂❤️",
+      "Happy birthday to the most beautiful girl in the world 🎉",
+      "The world got better on this day, because you arrived 🌍💕",
+      "Birthday girl! Today is all about you 👑🎁",
+      "Happy birthday, sunshine. I'm so lucky you exist 🌞🎂"
+    ],
+    "06-29": [
+      "It's my birthday, but you're still the best gift I've ever got 🎁",
+      "My birthday wish? More years with you 🎂❤️",
+      "Best birthday present: being yours 💝"
+    ],
+    "08-26": [
+      "Happy anniversary, my love! {years} years of us ❤️",
+      "{years} years ago today, my life got its best chapter 📖💕",
+      "26 August 2018: the best day ever. Happy anniversary 💍",
+      "{days} days together and I'd do every single one again 🥂"
+    ],
+    "02-14": [
+      "Happy Valentine's Day to my forever valentine 💘",
+      "Every day is Valentine's Day with you, but today's extra 🌹"
+    ],
+    "01-01": [
+      "Happy New Year, my love! Another year of us 🎆",
+      "New year, same favourite person: you ❤️"
+    ],
+    "12-25": [
+      "Merry Christmas, my love 🎄",
+      "All I want for Christmas is you. Literally 🎅❤️"
+    ]
   },
+
   "hearts": true,
-  "color": "#FF5C8A"
+  "color": "#FF5C8A",
+  "nightMode": true,
+  "nightColor": "#F2C14E"
 }

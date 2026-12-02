@@ -13,6 +13,11 @@ Edit `love-notes.json` on GitHub (✏️ → Commit). Phones pick it up within a
 | `special` | `"MM-dd"` → message for that day only (birthday, anniversary…) |
 | `hearts` | `true` / `false`: floating hearts on the lock screen |
 | `color` | Accent colour of the lock screen text and hearts, e.g. `"#FF5C8A"` |
+| `since` | Date you got together, `"2018-08-26"`: shows "N days of us" and fills `{days}` / `{years}` in messages |
+| `nightMode` | `true` / `false`: Starry Night look (navy, gold, stars, moon) from 9 PM to 5 AM |
+| `nightColor` | Accent colour at night, e.g. `"#F2C14E"` (gold) |
+
+`special` days can have one message or a list (one is picked at random). Messages can use `{days}` (days together) and `{years}`.
 
 Keep the quotes and commas exactly as in the example. A broken file is ignored and the last good notes stay.
 The app only *downloads* this file; it never sends anything from the phone.
