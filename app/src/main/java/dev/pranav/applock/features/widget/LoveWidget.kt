@@ -69,7 +69,7 @@ object LoveWidgets {
         val message = config.pickMessage() // same note in every size of this widget
         val line = neutralLines.random()
         fun forSize(widthDp: Float, heightDp: Float) =
-            build(context, config, message, line, styleFor(widthDp, heightDp, counterFirst), compact = widthDp < 200)
+            build(context, config, message, line, styleFor(widthDp, heightDp, counterFirst), compact = widthDp < 200, minSideDp = minOf(widthDp, heightDp))
 
         val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12+: the home screen picks the best layout for the current size and orientation
@@ -78,8 +78,10 @@ object LoveWidgets {
                     SizeF(40f, 40f) to forSize(40f, 40f),
                     SizeF(180f, 40f) to forSize(180f, 40f),
                     SizeF(100f, 100f) to forSize(100f, 100f),
+                    SizeF(150f, 150f) to forSize(150f, 150f),
                     SizeF(200f, 100f) to forSize(200f, 100f),
                     SizeF(200f, 220f) to forSize(200f, 220f),
+                    SizeF(250f, 180f) to forSize(250f, 180f),
                 )
             )
         } else {
@@ -101,6 +103,7 @@ object LoveWidgets {
 
     private fun build(
         context: Context, config: LoveConfig, message: String, neutral: String, style: Style, compact: Boolean,
+        minSideDp: Float,
     ): RemoteViews {
         val pkg = context.packageName
         val views = if (WidgetPrefs.isDiscreet(context)) {
@@ -133,6 +136,12 @@ object LoveWidgets {
                     setInt(R.id.widget_root, "setBackgroundResource", bg)
                     setInt(R.id.widget_heart, "setColorFilter", accent)
                     val n = config.daysTogether()
+                    // Number size follows the widget size so it stays centred and never clips
+                    setTextViewTextSize(
+                        R.id.widget_number, TypedValue.COMPLEX_UNIT_SP,
+                        (minSideDp * 0.26f).coerceIn(18f, 48f)
+                    )
+                    setViewVisibility(R.id.widget_heart, if (minSideDp < 80) View.GONE else View.VISIBLE)
                     if (n != null) {
                         setTextViewText(R.id.widget_number, String.format(Locale.US, "%,d", n))
                         setTextViewText(R.id.widget_caption, "days of us")
