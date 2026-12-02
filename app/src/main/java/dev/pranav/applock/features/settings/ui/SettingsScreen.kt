@@ -106,6 +106,20 @@ fun SettingsScreen(
     var showExceptionsDialog by remember { mutableStateOf(false) }
     var currentIcon by remember { mutableStateOf(dev.pranav.applock.features.appicon.AppIcons.current(context)) }
     var showIconDialog by remember { mutableStateOf(false) }
+    var showColourDialog by remember { mutableStateOf(false) }
+    val accentChoice = dev.pranav.applock.ui.theme.AppAccent.current(context)
+
+    if (showColourDialog) {
+        ColourDialog(
+            selected = accentChoice,
+            onSelect = {
+                dev.pranav.applock.ui.theme.AppAccent.set(context, it)
+                dev.pranav.applock.features.widget.LoveWidgets.updateAll(context)
+                showColourDialog = false
+            },
+            onDismiss = { showColourDialog = false }
+        )
+    }
     var discreetWidget by remember { mutableStateOf(dev.pranav.applock.features.widget.WidgetPrefs.isDiscreet(context)) }
 
     if (showIconDialog) {
@@ -236,7 +250,11 @@ fun SettingsScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .roseGlowBackground(dev.pranav.applock.ui.theme.rememberRoseBreath())
+            .roseGlowBackground(
+                dev.pranav.applock.ui.theme.rememberRoseBreath(),
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.background
+            )
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
@@ -379,6 +397,12 @@ fun SettingsScreen(
             item {
                 SettingsGroup(
                     items = listOf(
+                        ActionSettingItem(
+                            icon = Icons.Default.ColorLens,
+                            title = "Colour",
+                            subtitle = "Now: ${accentChoice.label}",
+                            onClick = { showColourDialog = true }
+                        ),
                         ActionSettingItem(
                             icon = Icons.Default.Palette,
                             title = "App icon & name",
@@ -1318,6 +1342,54 @@ private fun AppIconDialog(
                         }
                         Text(option.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         if (selected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+/** Pick the app colour. Everything keeps its look; only the accent and background tint change. */
+@Composable
+private fun ColourDialog(
+    selected: dev.pranav.applock.ui.theme.AccentChoice,
+    onSelect: (dev.pranav.applock.ui.theme.AccentChoice) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Colour") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Changes the accent colour everywhere: app, lock screen and widgets. \"Match phone\" follows your wallpaper colours.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                dev.pranav.applock.ui.theme.AccentChoice.entries.filter { it.available }.forEach { option ->
+                    val swatch = dev.pranav.applock.ui.theme.AppAccent.accent(context, option)
+                    val isSelected = option == selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { onSelect(option) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(32.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(swatch)
+                        )
+                        Text(option.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

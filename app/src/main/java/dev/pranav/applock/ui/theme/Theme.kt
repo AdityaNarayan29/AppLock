@@ -19,6 +19,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -79,7 +80,12 @@ fun AppLockTheme(
 ) {
     // "Rose Glass": one fixed dark theme for the whole app, matching the Midnight Rose lock screen.
     // (Ignores light mode and wallpaper colours on purpose.)
-    val colorScheme = RoseGlassColors
+    val context = LocalContext.current
+    // Chosen colour (Rose, Ocean, Mint, Lavender, Sunset or Match phone); recolours instantly
+    val choice = AppAccent.current(context)
+    val colorScheme = remember(choice) {
+        AppAccent.scheme(AppAccent.accent(context, choice), AppAccent.background(context, choice))
+    }
     val shapes = Shapes(largeIncreased = RoundedCornerShape(36.0.dp))
 
     MaterialExpressiveTheme(
@@ -104,14 +110,18 @@ fun rememberRoseBreath(): () -> Float {
 }
 
 /** Rose Glass page background: deep night colour with a soft (optionally breathing) rose glow at the top. */
-fun Modifier.roseGlowBackground(breath: () -> Float = { 1f }): Modifier = drawBehind {
-    drawRect(RoseNight)
+fun Modifier.roseGlowBackground(
+    breath: () -> Float = { 1f },
+    accent: Color = RoseAccent,
+    background: Color = RoseNight,
+): Modifier = drawBehind {
+    drawRect(background)
     val b = breath()
     val center = Offset(size.width * 0.15f, -size.width * 0.1f)
     val radius = size.width * 1.05f * (0.9f + 0.1f * b)
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(RoseAccent.copy(alpha = 0.26f * b), Color.Transparent),
+            listOf(accent.copy(alpha = 0.26f * b), Color.Transparent),
             center = center,
             radius = radius
         ),

@@ -125,7 +125,11 @@ fun MainScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .roseGlowBackground(dev.pranav.applock.ui.theme.rememberRoseBreath())
+            .roseGlowBackground(
+                dev.pranav.applock.ui.theme.rememberRoseBreath(),
+                MaterialTheme.colorScheme.primary,
+                MaterialTheme.colorScheme.background
+            )
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {

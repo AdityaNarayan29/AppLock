@@ -112,8 +112,13 @@ fun MidnightRoseLockScreen(
     val config = rememberLoveConfig()
     // Starry Night between 9 PM and 5 AM: deep navy, gold accent, twinkling stars and a moon
     val night = remember(config) { config.isNight() }
-    val accent = if (night) config.nightColor else config.color
-    val background = if (night) StarryNavy else Night
+    val ctx = LocalContext.current
+    // Colour choice from Settings > Appearance (Rose keeps the love-notes colour)
+    val choice = dev.pranav.applock.ui.theme.AppAccent.current(ctx)
+    val dayAccent = if (choice == dev.pranav.applock.ui.theme.AccentChoice.ROSE) config.color
+        else dev.pranav.applock.ui.theme.AppAccent.accent(ctx, choice)
+    val accent = if (night) config.nightColor else dayAccent
+    val background = if (night) StarryNavy else dev.pranav.applock.ui.theme.AppAccent.background(ctx, choice)
     val message = remember(config) { config.pickMessage() }
     val daysLine = remember(config) { config.daysLine() }
     val context = LocalContext.current

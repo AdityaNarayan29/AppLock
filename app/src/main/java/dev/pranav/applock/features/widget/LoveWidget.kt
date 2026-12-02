@@ -14,7 +14,12 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import dev.pranav.applock.R
+import dev.pranav.applock.ui.theme.AccentChoice
+import dev.pranav.applock.ui.theme.AppAccent
 import dev.pranav.applock.features.lockscreen.love.LoveConfig
 import dev.pranav.applock.features.lockscreen.love.LoveNotes
 import kotlinx.coroutines.CoroutineScope
@@ -118,10 +123,21 @@ object LoveWidgets {
             }
         } else {
             val night = config.isNight()
-            val accent = if (night) 0xFFF2C14E.toInt() else 0xFFFF5C8A.toInt()
-            val bg = if (night) R.drawable.widget_bg_night else R.drawable.widget_bg_rose
-            val pillBg = if (night) R.drawable.widget_pill_gold else R.drawable.widget_pill_rose
-            val pillText = if (night) 0xFFF2C14E.toInt() else 0xFFFF9DBA.toInt()
+            // Colour choice from Settings > Appearance
+            val choice = AppAccent.current(context)
+            val dayAccent = AppAccent.accent(context, choice)
+            val (dayBg, dayPill) = when (choice) {
+                AccentChoice.ROSE -> R.drawable.widget_bg_rose to R.drawable.widget_pill_rose
+                AccentChoice.OCEAN -> R.drawable.widget_bg_ocean to R.drawable.widget_pill_ocean
+                AccentChoice.MINT -> R.drawable.widget_bg_mint to R.drawable.widget_pill_mint
+                AccentChoice.LAVENDER -> R.drawable.widget_bg_lavender to R.drawable.widget_pill_lavender
+                AccentChoice.SUNSET -> R.drawable.widget_bg_sunset to R.drawable.widget_pill_sunset
+                AccentChoice.MATCH_PHONE -> R.drawable.widget_bg_neutral to R.drawable.widget_pill_neutral
+            }
+            val accent = if (night) 0xFFF2C14E.toInt() else dayAccent.toArgb()
+            val bg = if (night) R.drawable.widget_bg_night else dayBg
+            val pillBg = if (night) R.drawable.widget_pill_gold else dayPill
+            val pillText = if (night) 0xFFF2C14E.toInt() else lerp(dayAccent, Color.White, 0.35f).toArgb()
             val days = config.daysLine()
 
             when (style) {
