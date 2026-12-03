@@ -53,6 +53,8 @@ class AppLockRepository(private val context: Context) {
     fun isPrivateNotificationsEnabled(): Boolean = preferencesRepository.isPrivateNotificationsEnabled()
     fun setPrivateNotificationsEnabled(enabled: Boolean) = preferencesRepository.setPrivateNotificationsEnabled(enabled)
     fun getNotificationExceptions(): Set<String> = preferencesRepository.getNotificationExceptions()
+    fun isNotificationPreviewEnabled(): Boolean = preferencesRepository.isNotificationPreviewEnabled()
+    fun setNotificationPreviewEnabled(enabled: Boolean) = preferencesRepository.setNotificationPreviewEnabled(enabled)
     fun setNotificationExceptions(names: Set<String>) = preferencesRepository.setNotificationExceptions(names)
 
     fun validatePassword(inputPassword: String): Boolean =

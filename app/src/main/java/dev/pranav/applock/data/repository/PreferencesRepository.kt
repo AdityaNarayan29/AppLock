@@ -36,6 +36,11 @@ class PreferencesRepository(context: Context) {
     fun setPrivateNotificationsEnabled(enabled: Boolean) =
         settingsPrefs.edit { putBoolean(KEY_PRIVATE_NOTIFICATIONS, enabled) }
 
+    /** Private notifications: show sender + first few words (full text only after unlocking). */
+    fun isNotificationPreviewEnabled(): Boolean = settingsPrefs.getBoolean(KEY_NOTIFICATION_PREVIEW, false)
+    fun setNotificationPreviewEnabled(enabled: Boolean) =
+        settingsPrefs.edit { putBoolean(KEY_NOTIFICATION_PREVIEW, enabled) }
+
     /** Chat/group names whose notifications are always shown normally. */
     fun getNotificationExceptions(): Set<String> =
         settingsPrefs.getStringSet(KEY_NOTIFICATION_EXCEPTIONS, emptySet())?.toSet() ?: emptySet()
@@ -211,6 +216,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_PIN_LENGTH = "pin_length"
         private const val KEY_PRIVATE_NOTIFICATIONS = "private_notifications"
         private const val KEY_NOTIFICATION_EXCEPTIONS = "notification_exceptions"
+        private const val KEY_NOTIFICATION_PREVIEW = "notification_preview"
         private const val KEY_PATTERN = "pattern"
         private const val KEY_BIOMETRIC_AUTH_ENABLED = "use_biometric_auth"
         private const val KEY_DISABLE_HAPTICS = "disable_haptics"

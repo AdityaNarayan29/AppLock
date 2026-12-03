@@ -27,6 +27,7 @@ class PrivateNotificationService : NotificationListenerService() {
         private const val TAG = "PrivateNotifications"
         private const val CHANNEL_ID = "private_notifications"
         private const val TAG_PREFIX = "private:"
+        private const val PREVIEW_CHARS = 40
         private val counts = ConcurrentHashMap<String, Int>()
 
         fun hasAccess(context: Context): Boolean =
@@ -62,9 +63,10 @@ class PrivateNotificationService : NotificationListenerService() {
                 return
             }
 
+            val preview = if (repo.isNotificationPreviewEnabled()) extractPreview(n) else null
             cancelNotification(sbn.key)
             val count = counts.merge(pkg, 1, Int::plus) ?: 1
-            postPrivate(pkg, count)
+            postPrivate(pkg, count, preview)
         } catch (e: Exception) {
             Log.e(TAG, "Couldn't handle notification", e)
         }
@@ -90,7 +92,25 @@ class PrivateNotificationService : NotificationListenerService() {
         return exceptions.any { ex -> names.any { it.contains(ex, ignoreCase = true) } }
     }
 
-    private fun postPrivate(pkg: String, count: Int) {
+    /** Sender (and group) + the start of the message, cut short. Full text needs the PIN. */
+    private data class Preview(val from: String?, val snippet: String?)
+
+    private fun extractPreview(n: Notification): Preview {
+        val e = n.extras
+        val style = runCatching { NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) }.getOrNull()
+        val last = style?.messages?.lastOrNull()
+        val sender = last?.person?.name?.toString()
+        val chat = style?.conversationTitle?.toString()
+        val from = when {
+            chat != null && sender != null && chat != sender -> "$chat · $sender"
+            else -> sender ?: chat ?: e.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        }
+        val text = (last?.text ?: e.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim()
+        val snippet = text?.let { if (it.length > PREVIEW_CHARS) it.take(PREVIEW_CHARS).trimEnd() + "…" else it }
+        return Preview(from, snippet)
+    }
+
+    private fun postPrivate(pkg: String, count: Int, preview: Preview? = null) {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
@@ -114,8 +134,21 @@ class PrivateNotificationService : NotificationListenerService() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(icon)
-            .setContentTitle("New on $label")
-            .setContentText(if (count == 1) "You have a new notification" else "$count new notifications")
+            .apply {
+                if (preview != null && (preview.from != null || preview.snippet != null)) {
+                    // Preview: who + first few words. Expanding shows nothing more; open the app (PIN) to read
+                    setContentTitle(listOfNotNull(label, preview.from).joinToString(" · "))
+                    setContentText(preview.snippet ?: "New message")
+                    if (count > 1) setSubText("$count new")
+                    setStyle(
+                        NotificationCompat.BigTextStyle()
+                            .bigText("${preview.snippet ?: "New message"}\n\n🔒 Open $label to read")
+                    )
+                } else {
+                    setContentTitle("New on $label")
+                    setContentText(if (count == 1) "You have a new notification" else "$count new notifications")
+                }
+            }
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .apply { tapIntent?.let { setContentIntent(it) } }

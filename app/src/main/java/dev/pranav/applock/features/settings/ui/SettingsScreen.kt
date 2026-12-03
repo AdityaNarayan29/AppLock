@@ -103,6 +103,7 @@ fun SettingsScreen(
     var showAdvanced by remember { mutableStateOf(false) }
     var privateNotifications by remember { mutableStateOf(appLockRepository.isPrivateNotificationsEnabled()) }
     var notificationExceptions by remember { mutableStateOf(appLockRepository.getNotificationExceptions()) }
+    var notificationPreview by remember { mutableStateOf(appLockRepository.isNotificationPreviewEnabled()) }
     var showExceptionsDialog by remember { mutableStateOf(false) }
     var currentIcon by remember { mutableStateOf(dev.pranav.applock.features.appicon.AppIcons.current(context)) }
     var showIconDialog by remember { mutableStateOf(false) }
@@ -449,6 +450,17 @@ fun SettingsScreen(
                                     )
                                     Toast.makeText(context, "Allow notification access for App Lock", Toast.LENGTH_LONG).show()
                                 }
+                            }
+                        ),
+                        ToggleSettingItem(
+                            icon = Icons.Default.Visibility,
+                            title = "Show preview",
+                            subtitle = "Show who it's from and the first few words. Open the app (PIN) to read the rest",
+                            checked = notificationPreview,
+                            enabled = privateNotifications,
+                            onCheckedChange = { isChecked ->
+                                notificationPreview = isChecked
+                                appLockRepository.setNotificationPreviewEnabled(isChecked)
                             }
                         ),
                         ActionSettingItem(
