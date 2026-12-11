@@ -154,6 +154,20 @@ class PreferencesRepository(context: Context) {
         settingsPrefs.edit { putInt(KEY_UNLOCK_TIME_DURATION, minutes) }
     }
 
+    /**
+     * How long an app stays unlocked after leaving it, in SECONDS (0 = lock immediately,
+     * Int.MAX_VALUE = until screen off). Older versions stored minutes; those carry over.
+     */
+    fun getUnlockDurationSeconds(): Int {
+        if (settingsPrefs.contains(KEY_UNLOCK_SECONDS)) return settingsPrefs.getInt(KEY_UNLOCK_SECONDS, 60)
+        val minutes = getUnlockTimeDuration()
+        return if (minutes >= 10_000) Int.MAX_VALUE else minutes * 60
+    }
+
+    fun setUnlockDurationSeconds(seconds: Int) {
+        settingsPrefs.edit { putInt(KEY_UNLOCK_SECONDS, seconds) }
+    }
+
     fun getUnlockTimeDuration(): Int {
         return settingsPrefs.getInt(KEY_UNLOCK_TIME_DURATION, DEFAULT_UNLOCK_DURATION)
     }
@@ -214,6 +228,7 @@ class PreferencesRepository(context: Context) {
 
         private const val KEY_PASSWORD = "password"
         private const val KEY_PIN_LENGTH = "pin_length"
+        private const val KEY_UNLOCK_SECONDS = "unlock_duration_seconds"
         private const val KEY_PRIVATE_NOTIFICATIONS = "private_notifications"
         private const val KEY_NOTIFICATION_EXCEPTIONS = "notification_exceptions"
         private const val KEY_NOTIFICATION_PREVIEW = "notification_preview"

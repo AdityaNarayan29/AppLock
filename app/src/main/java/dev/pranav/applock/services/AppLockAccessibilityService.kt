@@ -365,20 +365,20 @@ class AppLockAccessibilityService : AccessibilityService() {
 
         AppLockManager.clearTemporarilyUnlockedApp()
 
-        val unlockDurationMinutes = appLockRepository.getUnlockTimeDuration()
+        val unlockDurationSeconds = appLockRepository.getUnlockDurationSeconds()
         val unlockTimestamp = AppLockManager.appUnlockTimes[packageName] ?: 0L
 
         LogUtils.d(
             TAG,
-            "checkAndLockApp: pkg=$packageName, duration=$unlockDurationMinutes min, unlockTime=$unlockTimestamp, currentTime=$currentTime, isLockScreenShown=${AppLockManager.isLockScreenShown.get()}"
+            "checkAndLockApp: pkg=$packageName, duration=${unlockDurationSeconds}s, unlockTime=$unlockTimestamp, currentTime=$currentTime, isLockScreenShown=${AppLockManager.isLockScreenShown.get()}"
         )
 
-        if (unlockDurationMinutes > 0 && unlockTimestamp > 0) {
-            if (unlockDurationMinutes >= 10_000) {
+        if (unlockDurationSeconds > 0 && unlockTimestamp > 0) {
+            if (unlockDurationSeconds == Int.MAX_VALUE) {
                 return
             }
 
-            val durationMillis = unlockDurationMinutes.toLong() * 60L * 1000L
+            val durationMillis = unlockDurationSeconds.toLong() * 1000L
 
             val elapsedMillis = currentTime - unlockTimestamp
 

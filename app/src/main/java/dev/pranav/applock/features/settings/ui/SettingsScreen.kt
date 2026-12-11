@@ -1,5 +1,7 @@
 package dev.pranav.applock.features.settings.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -92,7 +94,7 @@ fun SettingsScreen(
     var autoUnlock by remember { mutableStateOf(appLockRepository.isAutoUnlockEnabled()) }
     var useMaxBrightness by remember { mutableStateOf(appLockRepository.shouldUseMaxBrightness()) }
     var useBiometricAuth by remember { mutableStateOf(appLockRepository.isBiometricAuthEnabled()) }
-    var unlockTimeDuration by remember { mutableIntStateOf(appLockRepository.getUnlockTimeDuration()) }
+    var unlockTimeDuration by remember { mutableIntStateOf(appLockRepository.getUnlockDurationSeconds()) } // seconds
     var antiUninstallEnabled by remember { mutableStateOf(appLockRepository.isAntiUninstallEnabled()) }
     var disableHapticFeedback by remember { mutableStateOf(appLockRepository.shouldDisableHaptics()) }
     var loggingEnabled by remember { mutableStateOf(appLockRepository.isLoggingEnabled()) }
@@ -196,7 +198,7 @@ fun SettingsScreen(
             onDismiss = { showUnlockTimeDialog = false },
             onConfirm = { newDuration ->
                 unlockTimeDuration = newDuration
-                appLockRepository.setUnlockTimeDuration(newDuration)
+                appLockRepository.setUnlockDurationSeconds(newDuration)
                 showUnlockTimeDialog = false
             }
         )
@@ -378,13 +380,7 @@ fun SettingsScreen(
                         ActionSettingItem(
                             icon = Timer,
                             title = stringResource(R.string.settings_screen_unlock_duration_title),
-                            subtitle = if (unlockTimeDuration > 0) {
-                                if (unlockTimeDuration > 10_000) "Until screen off"
-                                else stringResource(
-                                    R.string.settings_screen_unlock_duration_summary_minutes,
-                                    unlockTimeDuration
-                                )
-                            } else stringResource(R.string.settings_screen_unlock_duration_summary_immediate),
+                            subtitle = formatUnlockDuration(unlockTimeDuration),
                             onClick = { showUnlockTimeDialog = true }
                         ),
                     )
@@ -844,59 +840,90 @@ fun ActionSettingRow(
     )
 }
 
+/** "Lock immediately", "14 seconds", "1 minute", "1 min 30 s", "1 hour", "Until screen off". */
+fun formatUnlockDuration(seconds: Int): String = when {
+    seconds <= 0 -> "Lock immediately"
+    seconds == Int.MAX_VALUE -> "Until screen off"
+    seconds < 60 -> if (seconds == 1) "1 second" else "$seconds seconds"
+    seconds % 3600 == 0 -> (seconds / 3600).let { if (it == 1) "1 hour" else "$it hours" }
+    seconds % 60 == 0 -> (seconds / 60).let { if (it == 1) "1 minute" else "$it minutes" }
+    seconds < 3600 -> "${seconds / 60} min ${seconds % 60} s"
+    else -> "${seconds / 3600} h ${(seconds % 3600) / 60} min"
+}
+
+/** Unlock duration in seconds, with presets plus a custom value (e.g. 14 seconds). */
 @Composable
 fun UnlockTimeDurationDialog(
     currentDuration: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
-    val durations = listOf(0, 1, 5, 15, 30, 60, Integer.MAX_VALUE)
-    var selectedDuration by remember { mutableIntStateOf(currentDuration) }
-
-    if (!durations.contains(selectedDuration)) {
-        selectedDuration = durations.minByOrNull { abs(it - currentDuration) } ?: 0
+    val presets = listOf(0, 15, 30, 60, 300, 900, 1800, 3600, Int.MAX_VALUE)
+    val customId = -1
+    var selected by remember { mutableIntStateOf(if (currentDuration in presets) currentDuration else customId) }
+    var customText by remember {
+        mutableStateOf(if (currentDuration in presets) "" else currentDuration.toString())
     }
+    val customSeconds = customText.toIntOrNull()
+    val customValid = customSeconds != null && customSeconds in 1..86_400
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_screen_unlock_duration_dialog_title)) },
         text = {
-            Column {
-                Text(stringResource(R.string.settings_screen_unlock_duration_dialog_description_new))
-                durations.forEach { duration ->
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("How long an app stays unlocked after you leave it:")
+                presets.forEach { duration ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { selectedDuration = duration }
-                            .padding(vertical = 8.dp),
+                            .clickable { selected = duration }
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
-                            selected = selectedDuration == duration,
-                            onClick = { selectedDuration = duration }
-                        )
-                        Text(
-                            text = when (duration) {
-                                0 -> stringResource(R.string.settings_screen_unlock_duration_dialog_option_immediate)
-                                1 -> stringResource(
-                                    R.string.settings_screen_unlock_duration_dialog_option_minute,
-                                    duration
-                                )
-                                60 -> stringResource(R.string.settings_screen_unlock_duration_dialog_option_hour)
-                                Integer.MAX_VALUE -> "Until Screen Off"
-                                else -> stringResource(
-                                    R.string.settings_screen_unlock_duration_summary_minutes,
-                                    duration
-                                )
-                            },
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
+                        RadioButton(selected = selected == duration, onClick = { selected = duration })
+                        Text(formatUnlockDuration(duration), modifier = Modifier.padding(start = 8.dp))
                     }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selected = customId }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = selected == customId, onClick = { selected = customId })
+                    Text("Custom", modifier = Modifier.padding(start = 8.dp))
+                }
+                if (selected == customId) {
+                    OutlinedTextField(
+                        value = customText,
+                        onValueChange = { v -> customText = v.filter { it.isDigit() }.take(5) },
+                        label = { Text("Seconds") },
+                        placeholder = { Text("e.g. 14") },
+                        singleLine = true,
+                        isError = customText.isNotEmpty() && !customValid,
+                        supportingText = {
+                            Text(
+                                if (customValid) formatUnlockDuration(customSeconds!!)
+                                else "1 to 86400 seconds (24 hours)"
+                            )
+                        },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, top = 4.dp)
+                    )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selectedDuration) }) {
+            TextButton(
+                onClick = { onConfirm(if (selected == customId) customSeconds!! else selected) },
+                enabled = selected != customId || customValid
+            ) {
                 Text(stringResource(R.string.confirm_button))
             }
         },

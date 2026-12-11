@@ -50,6 +50,8 @@ class AppLockRepository(private val context: Context) {
     fun getPassword(): String? = preferencesRepository.getPassword()
     fun setPassword(password: String) = preferencesRepository.setPassword(password)
     fun getPinLength(): Int = preferencesRepository.getPinLength()
+    fun getUnlockDurationSeconds(): Int = preferencesRepository.getUnlockDurationSeconds()
+    fun setUnlockDurationSeconds(seconds: Int) = preferencesRepository.setUnlockDurationSeconds(seconds)
     fun isPrivateNotificationsEnabled(): Boolean = preferencesRepository.isPrivateNotificationsEnabled()
     fun setPrivateNotificationsEnabled(enabled: Boolean) = preferencesRepository.setPrivateNotificationsEnabled(enabled)
     fun getNotificationExceptions(): Set<String> = preferencesRepository.getNotificationExceptions()
