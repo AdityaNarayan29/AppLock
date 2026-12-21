@@ -1,0 +1,57 @@
+name: Face unlock build check
+
+# Branch-only compile check for face unlock. Builds with the debug key and publishes nothing.
+on:
+  push:
+    branches: [face-unlock]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - run: chmod +x gradlew
+      - uses: gradle/actions/setup-gradle@v4.4.1
+      - name: Build release APK (debug key, not published)
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease 2>&1 | tee build.log
+      - name: Collect errors
+        if: failure()
+        run: |
+          grep -E '^e: |error:|FAILURE|What went wrong|Could not (find|resolve)|^> |Caused by' build.log | grep -v '^> Task' | awk '!seen[$0]++' | head -60 > errors.txt || true
+          wc -l errors.txt
+      - name: Errors 1-10
+        if: failure()
+        run: |
+          sed -n '1,10p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Errors 11-20
+        if: failure()
+        run: |
+          sed -n '11,20p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Errors 21-30
+        if: failure()
+        run: |
+          sed -n '21,30p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Errors 31-40
+        if: failure()
+        run: |
+          sed -n '31,40p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Errors 41-50
+        if: failure()
+        run: |
+          sed -n '41,50p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Errors 51-60
+        if: failure()
+        run: |
+          sed -n '51,60p' errors.txt | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: APK size
+        if: success()
+        run: |
+          ls -la app/build/outputs/apk/release/
+          for f in app/build/outputs/apk/release/*.apk; do echo "::notice::APK $(basename "$f") $(stat -c%s "$f") bytes"; done
+          unzip -l app/build/outputs/apk/release/*.apk | grep -E '\.so$|\.tflite$' | while IFS= read -r line; do echo "::notice::$line"; done
