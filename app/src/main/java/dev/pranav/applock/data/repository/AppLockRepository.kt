@@ -75,6 +75,19 @@ class AppLockRepository(private val context: Context) {
 
     fun isBiometricAuthEnabled(): Boolean = preferencesRepository.isBiometricAuthEnabled()
 
+    // Face unlock
+    fun isFaceUnlockEnabled(): Boolean = preferencesRepository.isFaceUnlockEnabled()
+    fun setFaceUnlockEnabled(enabled: Boolean) = preferencesRepository.setFaceUnlockEnabled(enabled)
+    fun isFaceBlinkRequired(): Boolean = preferencesRepository.isFaceBlinkRequired()
+    fun setFaceBlinkRequired(required: Boolean) = preferencesRepository.setFaceBlinkRequired(required)
+    fun getFaceTemplates(): List<FloatArray> = preferencesRepository.getFaceTemplates()
+    fun setFaceTemplates(templates: List<FloatArray>) = preferencesRepository.setFaceTemplates(templates)
+    fun hasFaceEnrolled(): Boolean = preferencesRepository.hasFaceEnrolled()
+    fun clearFace() = preferencesRepository.clearFace()
+
+    /** Face unlock is set up and switched on. */
+    fun isFaceUnlockReady(): Boolean = isFaceUnlockEnabled() && hasFaceEnrolled()
+
     fun setUseMaxBrightness(enabled: Boolean) = preferencesRepository.setUseMaxBrightness(enabled)
     fun shouldUseMaxBrightness(): Boolean = preferencesRepository.shouldUseMaxBrightness()
     fun setDisableHaptics(enabled: Boolean) = preferencesRepository.setDisableHaptics(enabled)
