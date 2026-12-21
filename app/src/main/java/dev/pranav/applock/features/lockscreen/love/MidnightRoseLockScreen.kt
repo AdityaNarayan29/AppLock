@@ -98,6 +98,10 @@ fun MidnightRoseLockScreen(
     autoBiometric: Boolean = false,
     /** PIN length if known (0 = unknown): limits typing and unlocks at the last digit. */
     pinLength: Int = 0,
+    /** Face unlock status shown instead of "ENTER YOUR PIN" (null = normal PIN text). */
+    statusText: String? = null,
+    /** Tapping the status line (e.g. "try face again"); null = not tappable. */
+    onStatusClick: (() -> Unit)? = null,
 ) {
     // Fingerprint first: open the prompt right away (at most once every few seconds,
     // so cancelling it to use the PIN doesn't immediately reopen it)
@@ -288,11 +292,19 @@ fun MidnightRoseLockScreen(
                     Text(daysLine, color = accent.copy(alpha = 0.9f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
                 Spacer(Modifier.height(12.dp))
+                val statusTap = if (!error) onStatusClick else null
                 Text(
-                    text = if (error) "Wrong PIN, try again" else "ENTER YOUR PIN",
-                    color = statusColor,
+                    text = if (error) "Wrong PIN, try again" else statusText ?: "ENTER YOUR PIN",
+                    color = if (statusTap != null) accent else statusColor,
                     fontSize = 13.sp,
-                    letterSpacing = 1.sp
+                    letterSpacing = 1.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = if (statusTap != null) Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button, onClick = statusTap)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                    else Modifier
                 )
 
                 Spacer(Modifier.height(28.dp))
