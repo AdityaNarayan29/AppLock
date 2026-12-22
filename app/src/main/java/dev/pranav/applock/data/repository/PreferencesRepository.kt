@@ -19,51 +19,6 @@ class PreferencesRepository(context: Context) {
     private val settingsPrefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME_SETTINGS, Context.MODE_PRIVATE)
 
-    // Face unlock data lives in its own file, excluded from backups (see res/xml/*backup*.xml)
-    private val facePrefs: SharedPreferences =
-        context.getSharedPreferences(PREFS_NAME_FACE, Context.MODE_PRIVATE)
-
-    // ---- Face unlock ----
-
-    /** Face unlock switched on in Settings (only used when a face is enrolled). */
-    fun isFaceUnlockEnabled(): Boolean = facePrefs.getBoolean(KEY_FACE_ENABLED, false)
-    fun setFaceUnlockEnabled(enabled: Boolean) = facePrefs.edit { putBoolean(KEY_FACE_ENABLED, enabled) }
-
-    /** Ask for a blink before unlocking, so a photo can't unlock. */
-    fun isFaceBlinkRequired(): Boolean = facePrefs.getBoolean(KEY_FACE_BLINK, true)
-    fun setFaceBlinkRequired(required: Boolean) = facePrefs.edit { putBoolean(KEY_FACE_BLINK, required) }
-
-    /** Enrolled face templates (one embedding per captured frame). */
-    fun getFaceTemplates(): List<FloatArray> {
-        val raw = facePrefs.getString(KEY_FACE_TEMPLATES, null) ?: return emptyList()
-        return raw.split(';').mapNotNull { part ->
-            runCatching {
-                val bytes = android.util.Base64.decode(part, android.util.Base64.NO_WRAP)
-                val buf = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-                FloatArray(buf.remaining()).also { buf.get(it) }
-            }.getOrNull()?.takeIf { it.isNotEmpty() }
-        }
-    }
-
-    fun setFaceTemplates(templates: List<FloatArray>) {
-        val raw = templates.joinToString(";") { t ->
-            val buf = java.nio.ByteBuffer.allocate(t.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            buf.asFloatBuffer().put(t)
-            android.util.Base64.encodeToString(buf.array(), android.util.Base64.NO_WRAP)
-        }
-        facePrefs.edit(commit = true) { putString(KEY_FACE_TEMPLATES, raw) }
-    }
-
-    fun hasFaceEnrolled(): Boolean = facePrefs.contains(KEY_FACE_TEMPLATES) && getFaceTemplates().isNotEmpty()
-
-    /** Remove the saved face and switch face unlock off. */
-    fun clearFace() {
-        facePrefs.edit(commit = true) {
-            remove(KEY_FACE_TEMPLATES)
-            putBoolean(KEY_FACE_ENABLED, false)
-        }
-    }
-
     fun setPassword(password: String) {
         val salt = SecurityUtils.generateSalt()
         val saltedHash = SecurityUtils.hashPassword(password, salt)
@@ -270,10 +225,6 @@ class PreferencesRepository(context: Context) {
     companion object {
         private const val PREFS_NAME_APP_LOCK = "app_lock_prefs"
         private const val PREFS_NAME_SETTINGS = "app_lock_settings"
-        private const val PREFS_NAME_FACE = "face_unlock"
-        private const val KEY_FACE_ENABLED = "face_enabled"
-        private const val KEY_FACE_BLINK = "face_blink_required"
-        private const val KEY_FACE_TEMPLATES = "face_templates"
 
         private const val KEY_PASSWORD = "password"
         private const val KEY_PIN_LENGTH = "pin_length"

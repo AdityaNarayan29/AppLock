@@ -42,24 +42,9 @@ Each phone shows **"Update available"** the next time App Lock opens (or **Setti
   Accessibility mode also exists, but UPI/payment apps refuse payments while it's on. It, Shizuku and Anti-Uninstall are under **Settings → Advanced → Show**.
 - **Lock screen: "Midnight Rose"** (`features/lockscreen/love/MidnightRoseLockScreen.kt`), used for every PIN lock.
   Fingerprint prompt opens first; "Use PIN" shows the PIN screen.
-- **Face unlock** (optional, **Settings → Face unlock**): App Lock's own face scan with the front camera,
-  so there's no "Face or Fingerprint?" choice. When a locked app opens, the lock screen looks for her face
-  right away ("Looking for you…"), and with **Require a blink** on (default) she blinks once to open it.
-  The PIN keypad always works, and the fingerprint key opens the fingerprint prompt directly.
-  - Setup saves 5 looks at her face (192 numbers each, made by the MobileFaceNet model) in
-    `face_unlock.xml` on the phone only. It's excluded from backups, and no photos are stored.
-  - Matching: ML Kit finds the face and eyes, the face is levelled and cropped to 112×112, and MobileFaceNet
-    compares it with the saved looks (cosine similarity ≥ 0.6, two matching frames).
-  - Limits: weaker than the phone's own face unlock. Low light, steep angles or sunglasses can stop it
-    working, and a good video of her face could fool it. The blink check stops printed photos.
-    It stops after 20 seconds (tap the status line to try again). Pattern/password locks keep the old behaviour.
-  - Model: `app/src/main/assets/MobileFaceNet.tflite` from
-    [syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing](https://github.com/syaringan357/Android-MobileFaceNet-MTCNN-FaceAntiSpoofing)
-    (MIT licence), based on [sirius-ai/MobileFaceNet_TF](https://github.com/sirius-ai/MobileFaceNet_TF).
-    Code: `features/faceunlock/`.
 - **Unlock duration:** default 1 minute, counted from when you *leave* an app.
 - **Theme: "Rose Glass"** (`ui/theme/Theme.kt`): always dark, rose accent.
-- **Permissions:** Usage access (detect apps), Display over other apps (draw the lock), Internet (love notes + updates only), Install unknown apps (updates only), Camera (face unlock only, asked during its setup).
+- **Permissions:** Usage access (detect apps), Display over other apps (draw the lock), Internet (love notes + updates only), Install unknown apps (updates only).
 
 ## Code pointers
 

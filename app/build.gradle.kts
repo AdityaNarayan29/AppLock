@@ -19,11 +19,6 @@ android {
         versionName = System.getenv("VERSION_NAME") ?: "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Phones only (face unlock brings native code): keeps the update download small
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-        }
     }
 
     // Fixed signing key so every new version installs over the old one (keeps PIN and settings).
@@ -94,14 +89,6 @@ dependencies {
     compileOnly(project(":hidden-api"))
     implementation(libs.hiddenapibypass)
     implementation(project(":patternlock"))
-
-    // Face unlock: front camera, face detection and on-device face matching (MobileFaceNet)
-    implementation(libs.androidx.camera.core)
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.face.detection)
-    implementation(libs.litert)
 
 
 

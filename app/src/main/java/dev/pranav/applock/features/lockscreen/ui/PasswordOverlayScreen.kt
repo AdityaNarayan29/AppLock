@@ -53,10 +53,6 @@ import dev.pranav.applock.data.repository.AppLockRepository
 import dev.pranav.applock.features.lockscreen.love.FloatingHearts
 import dev.pranav.applock.features.lockscreen.love.rememberLoveConfig
 import dev.pranav.applock.data.repository.PreferencesRepository
-import dev.pranav.applock.features.faceunlock.FaceAnalyzer
-import dev.pranav.applock.features.faceunlock.FaceCamera
-import dev.pranav.applock.features.faceunlock.FaceEngine
-import dev.pranav.applock.features.faceunlock.FaceStatus
 import dev.pranav.applock.services.AppLockManager
 import dev.pranav.applock.ui.icons.Backspace
 import dev.pranav.applock.ui.icons.Fingerprint
@@ -78,16 +74,6 @@ class PasswordOverlayActivity: FragmentActivity() {
 
     private val TAG = "PasswordOverlayActivity"
 
-    // ---- Face unlock (our own camera scan; replaces the phone's face/fingerprint pop-up) ----
-    private var faceMode = false
-    private var faceCamera: FaceCamera? = null
-    private var faceStarted = false
-    private var faceDone = false
-    private var faceStatusText by mutableStateOf<String?>(null)
-    private var faceRetry by mutableStateOf(false)
-    private val faceHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val faceTimeout = Runnable { stopFaceScan(showRetry = true) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -105,11 +91,6 @@ class PasswordOverlayActivity: FragmentActivity() {
         )
 
         appLockRepository = applicationContext.appLockRepository()
-        faceMode = isFaceModeAvailable()
-        if (faceMode) {
-            // Load the face model while the lock screen draws
-            Thread { FaceEngine.warmUp(applicationContext) }.start()
-        }
 
         onBackPressedDispatcher.addCallback(
             this,
@@ -132,112 +113,9 @@ class PasswordOverlayActivity: FragmentActivity() {
     override fun onPostResume() {
         super.onPostResume()
         setupBiometricPromptInternal()
-        if (faceMode) {
-            // Face unlock: scan right away; fingerprint stays one tap away on the keypad
-            if (!faceRetry) startFaceScan()
-        } else if (appLockRepository.isBiometricAuthEnabled()) {
+        if (appLockRepository.isBiometricAuthEnabled()) {
             triggerBiometricPrompt()
         }
-    }
-
-    private fun isFaceModeAvailable(): Boolean = try {
-        val lockType = appLockRepository.getLockType()
-        lockType != PreferencesRepository.LOCK_TYPE_PATTERN &&
-                lockType != PreferencesRepository.LOCK_TYPE_PASSWORD &&
-                appLockRepository.isFaceUnlockReady() &&
-                FaceCamera.hasPermission(this)
-    } catch (t: Throwable) {
-        Log.e(TAG, "Face unlock check failed", t)
-        false
-    }
-
-    private fun startFaceScan() {
-        if (!faceMode || faceStarted || faceDone || isFinishing || isDestroyed) return
-        faceStarted = true
-        faceRetry = false
-        faceStatusText = FACE_SEARCHING
-        try {
-            val analyzer = FaceAnalyzer(
-                context = this,
-                mode = FaceAnalyzer.Mode.UNLOCK,
-                templates = appLockRepository.getFaceTemplates(),
-                requireBlink = appLockRepository.isFaceBlinkRequired(),
-                onStatus = { status -> runOnUiThread { onFaceStatus(status) } }
-            )
-            faceCamera = FaceCamera(this, this).also { cam ->
-                cam.start(analyzer) { reason ->
-                    Log.w(TAG, "Face unlock stopped: $reason")
-                    runOnUiThread { onFaceFailed() }
-                }
-            }
-            faceHandler.removeCallbacks(faceTimeout)
-            faceHandler.postDelayed(faceTimeout, FACE_TIMEOUT_MS)
-        } catch (t: Throwable) {
-            Log.e(TAG, "Face unlock failed to start", t)
-            onFaceFailed()
-        }
-    }
-
-    private fun stopFaceScan(showRetry: Boolean) {
-        faceHandler.removeCallbacks(faceTimeout)
-        try {
-            faceCamera?.shutdown()
-        } catch (t: Throwable) {
-            Log.w(TAG, "Face camera stop failed", t)
-        }
-        faceCamera = null
-        faceStarted = false
-        if (showRetry && !faceDone && !isFinishing) {
-            faceRetry = true
-            faceStatusText = FACE_RETRY
-        }
-    }
-
-    /** Camera/model problem: quietly fall back to the normal PIN screen. */
-    private fun onFaceFailed() {
-        stopFaceScan(showRetry = false)
-        if (faceDone) return
-        faceRetry = false
-        faceStatusText = null
-    }
-
-    private fun onFaceStatus(status: FaceStatus) {
-        if (faceDone || isFinishing || isDestroyed) return
-        when (status) {
-            FaceStatus.MATCH -> {
-                faceDone = true
-                stopFaceScan(showRetry = false)
-                if (isBiometricPromptShowingLocal && ::biometricPrompt.isInitialized) {
-                    try {
-                        biometricPrompt.cancelAuthentication()
-                    } catch (_: Throwable) {
-                    }
-                }
-                lockedPackageNameFromIntent?.let { pkgName ->
-                    AppLockManager.temporarilyUnlockAppWithBiometrics(pkgName)
-                }
-                finishAfterTransition()
-            }
-
-            FaceStatus.FAILED -> onFaceFailed()
-            FaceStatus.SEARCHING, FaceStatus.CAPTURED -> faceStatusText = FACE_SEARCHING
-            FaceStatus.LOOK_AT_SCREEN -> faceStatusText = "LOOK AT THE SCREEN"
-            FaceStatus.MOVE_CLOSER -> faceStatusText = "COME A LITTLE CLOSER"
-            FaceStatus.BLINK -> faceStatusText = "BLINK TO UNLOCK"
-            FaceStatus.NOT_RECOGNISED -> faceStatusText = "NOT RECOGNISED · USE YOUR PIN"
-        }
-    }
-
-    /** Fingerprint only (no face/fingerprint choice) when face unlock is on and the phone allows it. */
-    private fun biometricAuthenticators(): Int {
-        val strongOnly = faceMode && try {
-            BiometricManager.from(this)
-                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
-        } catch (_: Throwable) {
-            false
-        }
-        return if (strongOnly) BiometricManager.Authenticators.BIOMETRIC_STRONG
-        else BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.BIOMETRIC_STRONG
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -357,9 +235,7 @@ class PasswordOverlayActivity: FragmentActivity() {
                                 autoUnlock = appLockRepository.isAutoUnlockEnabled(),
                                 onBiometricAuth = { triggerBiometricPrompt() },
                                 onPinAttempt = onPinAttemptCallback,
-                                onClose = { finish() },
-                                statusText = faceStatusText,
-                                onStatusClick = if (faceRetry) ({ startFaceScan() }) else null
+                                onClose = { finish() }
                             )
 
                             BackHandler { }
@@ -380,7 +256,10 @@ class PasswordOverlayActivity: FragmentActivity() {
             .setTitle(getString(R.string.unlock_app_title, appNameForPrompt))
             .setSubtitle(getString(R.string.confirm_biometric_subtitle))
             .setNegativeButtonText(getString(R.string.use_pin_button))
-            .setAllowedAuthenticators(biometricAuthenticators())
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG
+            )
             .setConfirmationRequired(false)
             .build()
     }
@@ -465,7 +344,6 @@ class PasswordOverlayActivity: FragmentActivity() {
     }
 
     override fun onDestroy() {
-        stopFaceScan(showRetry = false)
         super.onDestroy()
         AppLockManager.isLockScreenShown.set(false)
         AppLockManager.reportBiometricAuthFinished()
@@ -1167,8 +1045,3 @@ fun KeypadRow(
         }
     }
 }
-
-
-private const val FACE_TIMEOUT_MS = 20_000L
-private const val FACE_SEARCHING = "LOOKING FOR YOU…"
-private const val FACE_RETRY = "TAP TO TRY FACE UNLOCK AGAIN"

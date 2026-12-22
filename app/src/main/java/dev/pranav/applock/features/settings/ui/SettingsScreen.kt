@@ -94,21 +94,6 @@ fun SettingsScreen(
     var autoUnlock by remember { mutableStateOf(appLockRepository.isAutoUnlockEnabled()) }
     var useMaxBrightness by remember { mutableStateOf(appLockRepository.shouldUseMaxBrightness()) }
     var useBiometricAuth by remember { mutableStateOf(appLockRepository.isBiometricAuthEnabled()) }
-    var faceEnrolled by remember { mutableStateOf(appLockRepository.hasFaceEnrolled()) }
-    var faceEnabled by remember { mutableStateOf(appLockRepository.isFaceUnlockEnabled()) }
-    var faceBlink by remember { mutableStateOf(appLockRepository.isFaceBlinkRequired()) }
-    var showFaceDialog by remember { mutableStateOf(false) }
-    val faceEnrollLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        faceEnrolled = appLockRepository.hasFaceEnrolled()
-        faceEnabled = appLockRepository.isFaceUnlockEnabled()
-    }
-    val openFaceSetup = {
-        faceEnrollLauncher.launch(
-            Intent(context, dev.pranav.applock.features.faceunlock.FaceEnrollActivity::class.java)
-        )
-    }
     var unlockTimeDuration by remember { mutableIntStateOf(appLockRepository.getUnlockDurationSeconds()) } // seconds
     var antiUninstallEnabled by remember { mutableStateOf(appLockRepository.isAntiUninstallEnabled()) }
     var disableHapticFeedback by remember { mutableStateOf(appLockRepository.shouldDisableHaptics()) }
@@ -154,33 +139,6 @@ fun SettingsScreen(
                 ).show()
             },
             onDismiss = { showIconDialog = false }
-        )
-    }
-
-    if (showFaceDialog) {
-        FaceUnlockDialog(
-            enabled = faceEnabled,
-            blinkRequired = faceBlink,
-            onEnabledChange = {
-                faceEnabled = it
-                appLockRepository.setFaceUnlockEnabled(it)
-            },
-            onBlinkChange = {
-                faceBlink = it
-                appLockRepository.setFaceBlinkRequired(it)
-            },
-            onSetUpAgain = {
-                showFaceDialog = false
-                openFaceSetup()
-            },
-            onRemove = {
-                appLockRepository.clearFace()
-                faceEnrolled = false
-                faceEnabled = false
-                showFaceDialog = false
-                Toast.makeText(context, "Face removed", Toast.LENGTH_SHORT).show()
-            },
-            onDismiss = { showFaceDialog = false }
         )
     }
 
@@ -378,24 +336,6 @@ fun SettingsScreen(
                             onCheckedChange = { isChecked ->
                                 useBiometricAuth = isChecked
                                 appLockRepository.setBiometricAuthEnabled(isChecked)
-                            }
-                        ),
-                        ActionSettingItem(
-                            icon = Icons.Default.Face,
-                            title = "Face unlock",
-                            subtitle = when {
-                                !faceEnrolled -> "Unlock by just looking at the phone. Tap to set up"
-                                faceEnabled && !dev.pranav.applock.features.faceunlock.FaceCamera.hasPermission(context) ->
-                                    "Needs the camera. Tap to set up again"
-                                faceEnabled -> "On: look at the phone to unlock"
-                                else -> "Off"
-                            },
-                            onClick = {
-                                if (faceEnrolled) {
-                                    showFaceDialog = true
-                                } else {
-                                    openFaceSetup()
-                                }
                             }
                         ),
                         ToggleSettingItem(
@@ -1494,61 +1434,5 @@ private fun ColourDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
-    )
-}
-
-
-@Composable
-private fun FaceUnlockDialog(
-    enabled: Boolean,
-    blinkRequired: Boolean,
-    onEnabledChange: (Boolean) -> Unit,
-    onBlinkChange: (Boolean) -> Unit,
-    onSetUpAgain: () -> Unit,
-    onRemove: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Face, contentDescription = null) },
-        title = { Text("Face unlock") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Use face unlock", style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "Locked apps open when they see your face",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(checked = enabled, onCheckedChange = onEnabledChange)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Require a blink", style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "Stops a photo of you from unlocking your apps",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(checked = blinkRequired, onCheckedChange = onBlinkChange, enabled = enabled)
-                }
-                Text(
-                    "Your PIN always works, and fingerprint is one tap away on the keypad.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onSetUpAgain) { Text("Set up again") }
-                    TextButton(onClick = onRemove) { Text("Remove face") }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
-        }
     )
 }
