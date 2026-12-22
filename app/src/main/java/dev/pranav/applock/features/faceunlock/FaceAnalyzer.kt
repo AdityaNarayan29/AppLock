@@ -13,6 +13,7 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.math.abs
 
 /** What the face scan is doing right now (shown on the lock screen / setup screen). */
@@ -65,6 +66,17 @@ class FaceAnalyzer(
 
     private var lastStatus: FaceStatus? = null
     private var errors = 0
+    private var timeouts = 0
+
+    /** Frames received from the camera so far (0 = the camera never sent a picture). */
+    @Volatile
+    var frames = 0
+        private set
+
+    /** Why the scan stopped, when it ends with [FaceStatus.FAILED]. */
+    @Volatile
+    var lastError: String? = null
+        private set
 
     // Current tracked face (unlock)
     private var trackId: Int? = null
@@ -81,11 +93,28 @@ class FaceAnalyzer(
     override fun analyze(image: ImageProxy) {
         try {
             if (closed || finished) return
-            val upright = image.toUprightBitmap()
-            val faces = Tasks.await(
-                detector.process(InputImage.fromBitmap(upright, 0)),
-                2, TimeUnit.SECONDS
-            )
+            frames++
+            val upright = try {
+                image.toUprightBitmap()
+            } catch (t: Throwable) {
+                throw IllegalStateException("camera picture: ${t.brief()}", t)
+            }
+            val faces = try {
+                Tasks.await(
+                    detector.process(InputImage.fromBitmap(upright, 0)),
+                    DETECT_TIMEOUT_S, TimeUnit.SECONDS
+                )
+            } catch (e: TimeoutException) {
+                // The detector loads its models on first use; a slow frame isn't a failure
+                if (++timeouts >= MAX_TIMEOUTS) {
+                    lastError = "face detector too slow"
+                    finish(FaceStatus.FAILED)
+                }
+                return
+            } catch (t: Throwable) {
+                throw IllegalStateException("face detector: ${t.brief()}", t)
+            }
+            timeouts = 0
             when (mode) {
                 Mode.UNLOCK -> unlockFrame(upright, faces)
                 Mode.ENROLL -> enrollFrame(upright, faces)
@@ -93,6 +122,7 @@ class FaceAnalyzer(
             errors = 0
         } catch (t: Throwable) {
             Log.w(TAG, "Frame failed", t)
+            lastError = t.message?.takeIf { it.isNotBlank() } ?: t.brief()
             if (++errors >= MAX_ERRORS) finish(FaceStatus.FAILED)
         } finally {
             try {
@@ -138,6 +168,7 @@ class FaceAnalyzer(
         }
         val embedding = FaceEngine.embed(appContext, crop)
         if (embedding == null) {
+            lastError = "face model ${FaceEngine.lastError ?: "unavailable"}"
             finish(FaceStatus.FAILED)
             return
         }
@@ -187,6 +218,7 @@ class FaceAnalyzer(
         }
         val embedding = FaceEngine.embed(appContext, crop)
         if (embedding == null) {
+            lastError = "face model ${FaceEngine.lastError ?: "unavailable"}"
             finish(FaceStatus.FAILED)
             return
         }
@@ -244,7 +276,9 @@ class FaceAnalyzer(
 
     companion object {
         private const val TAG = "FaceAnalyzer"
-        private const val MAX_ERRORS = 8
+        private const val MAX_ERRORS = 12
+        private const val MAX_TIMEOUTS = 6
+        private const val DETECT_TIMEOUT_S = 5L
 
         private const val MAX_YAW = 25f
         private const val MAX_PITCH = 20f

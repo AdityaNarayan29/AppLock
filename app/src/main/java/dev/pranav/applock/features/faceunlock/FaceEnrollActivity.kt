@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ class FaceEnrollActivity : ComponentActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var camera: FaceCamera? = null
+    private var analyzer: FaceAnalyzer? = null
     private lateinit var previewView: PreviewView
 
     private val samples = mutableListOf<FloatArray>()
@@ -78,6 +80,7 @@ class FaceEnrollActivity : ComponentActivity() {
     private var askedPermission by mutableStateOf(false)
     private var done by mutableStateOf(false)
     private var failed by mutableStateOf(false)
+    private var detail by mutableStateOf<String?>(null)
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -110,9 +113,10 @@ class FaceEnrollActivity : ComponentActivity() {
     private fun startCamera() {
         if (camera != null || done) return
         failed = false
+        detail = null
         status = "Look at the screen"
         try {
-            val analyzer = FaceAnalyzer(
+            val faceAnalyzer = FaceAnalyzer(
                 context = this,
                 mode = FaceAnalyzer.Mode.ENROLL,
                 templates = emptyList(),
@@ -120,12 +124,13 @@ class FaceEnrollActivity : ComponentActivity() {
                 onStatus = { s -> handler.post { onStatus(s) } },
                 onSample = { e -> handler.post { onSample(e) } }
             )
-            camera = FaceCamera(this, this).also {
-                it.start(analyzer, previewView) { handler.post { onCameraFailed() } }
+            analyzer = faceAnalyzer
+            camera = FaceCamera(this, this).also { cam ->
+                cam.start(faceAnalyzer, previewView) { reason -> handler.post { onCameraFailed(reason) } }
             }
         } catch (t: Throwable) {
             Log.e(TAG, "Setup camera failed", t)
-            onCameraFailed()
+            onCameraFailed("setup: ${t.brief()}")
         }
     }
 
@@ -137,7 +142,7 @@ class FaceEnrollActivity : ComponentActivity() {
             FaceStatus.MOVE_CLOSER -> "Come a little closer"
             FaceStatus.CAPTURED -> if (captured < TARGET - 1) "Slowly move your head a little" else "Almost there…"
             FaceStatus.FAILED -> {
-                onCameraFailed()
+                onCameraFailed(analyzer?.lastError ?: "the face scan stopped")
                 return
             }
             else -> status
@@ -185,12 +190,15 @@ class FaceEnrollActivity : ComponentActivity() {
         handler.postDelayed({ finish() }, 1500)
     }
 
-    private fun onCameraFailed() {
+    private fun onCameraFailed(reason: String?) {
         camera?.shutdown()
         camera = null
+        analyzer = null
         if (done) return
+        Log.e(TAG, "Face setup stopped: $reason")
         failed = true
-        status = "The camera didn't start. Tap to try again"
+        detail = reason
+        status = "Face unlock couldn't start. Tap to try again"
     }
 
     private fun retry() {
@@ -318,6 +326,18 @@ class FaceEnrollActivity : ComponentActivity() {
                         )
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 )
+                val why = detail
+                if (failed && why != null) {
+                    Spacer(Modifier.height(12.dp))
+                    SelectionContainer {
+                        Text(
+                            "Reason: $why",
+                            color = Color(0xFFA898A2),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
 
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

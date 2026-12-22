@@ -164,8 +164,11 @@ class PasswordOverlayActivity: FragmentActivity() {
                 requireBlink = appLockRepository.isFaceBlinkRequired(),
                 onStatus = { status -> runOnUiThread { onFaceStatus(status) } }
             )
-            faceCamera = FaceCamera(this, this).also {
-                it.start(analyzer) { runOnUiThread { onFaceFailed() } }
+            faceCamera = FaceCamera(this, this).also { cam ->
+                cam.start(analyzer) { reason ->
+                    Log.w(TAG, "Face unlock stopped: $reason")
+                    runOnUiThread { onFaceFailed() }
+                }
             }
             faceHandler.removeCallbacks(faceTimeout)
             faceHandler.postDelayed(faceTimeout, FACE_TIMEOUT_MS)

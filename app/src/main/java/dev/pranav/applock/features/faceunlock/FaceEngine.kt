@@ -46,6 +46,11 @@ object FaceEngine {
     @Volatile
     private var interpreter: Interpreter? = null
 
+    /** Why the face model last failed, shown on the setup screen. */
+    @Volatile
+    var lastError: String? = null
+        private set
+
     /** Kept for the life of the process so each lock screen starts matching right away. */
     private fun interpreter(context: Context): Interpreter? {
         interpreter?.let { return it }
@@ -60,6 +65,7 @@ object FaceEngine {
                 Interpreter(buffer, options).also { interpreter = it }
             } catch (t: Throwable) {
                 Log.e(TAG, "Could not load the face model", t)
+                lastError = "didn't load (${t.brief()})"
                 null
             }
         }
@@ -140,6 +146,7 @@ object FaceEngine {
             normalize(FloatArray(EMBEDDING) { a[it] + b[it] })
         } catch (t: Throwable) {
             Log.e(TAG, "Face model failed", t)
+            lastError = "failed to run (${t.brief()})"
             null
         }
     }
@@ -162,4 +169,16 @@ object FaceEngine {
         val norm = sqrt(sum).coerceAtLeast(1e-10f)
         return FloatArray(v.size) { v[it] / norm }
     }
+}
+
+/** Short, readable error for the screen: root cause class and message. */
+internal fun Throwable.brief(): String {
+    var t: Throwable = this
+    while (true) {
+        val c = t.cause ?: break
+        if (c === t) break
+        if (t is java.util.concurrent.ExecutionException || t.message.isNullOrBlank()) t = c else break
+    }
+    val name = t.javaClass.simpleName.ifBlank { t.javaClass.name }
+    return "$name: ${t.message.orEmpty()}".trim().trimEnd(':').take(180)
 }
